@@ -1,0 +1,41 @@
+# IDE and Editor files
+.vscode/
+.idea/
+
+# GitHub workflow files (if not needed in repo)
+.github/
+
+# Python virtual environments
+venv/
+env/
+ENV/
+.env
+.venv
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.pyd
+
+# Django specific
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*~
