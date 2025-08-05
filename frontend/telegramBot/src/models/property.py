@@ -5,7 +5,7 @@ This module defines Pydantic models for property data and API responses,
 ensuring type safety and data validation throughout the application.
 """
 
-from typing import List, Optional, Dict, Any, Union
+from typing import Optional, List, Dict, Any, Union
 from datetime import datetime
 from pydantic import BaseModel, Field, validator
 from decimal import Decimal
@@ -347,6 +347,7 @@ class BotUserState(BaseModel):
     viewing_property_id: Optional[int] = None
     last_search_results: Optional[APIResponse] = None
     conversation_history: List[str] = Field(default_factory=list)
+    preferences: Dict[str, Any] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 

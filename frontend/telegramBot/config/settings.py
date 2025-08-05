@@ -8,7 +8,7 @@ and pydantic for validation and type safety.
 import os
 from typing import Optional
 from pydantic_settings import BaseSettings
-from pydantic import Field, validator
+from pydantic import Field, field_validator, ConfigDict
 
 
 class Settings(BaseSettings):
@@ -45,29 +45,33 @@ class Settings(BaseSettings):
     debug: bool = Field(True, env="DEBUG")
     environment: str = Field("development", env="ENVIRONMENT")
     
-    @validator("telegram_bot_token")
+    @field_validator("telegram_bot_token")
+    @classmethod
     def validate_telegram_token(cls, v):
         if not v or v.strip() == "":
             raise ValueError("Telegram bot token is required")
         return v
     
-    @validator("gemini_api_key") 
+    @field_validator("gemini_api_key")
+    @classmethod
     def validate_gemini_key(cls, v):
         if not v or v.strip() == "":
             raise ValueError("Gemini API key is required")
         return v
     
-    @validator("log_level")
+    @field_validator("log_level")
+    @classmethod
     def validate_log_level(cls, v):
         valid_levels = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
         if v.upper() not in valid_levels:
             raise ValueError(f"Log level must be one of: {valid_levels}")
         return v.upper()
     
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-        case_sensitive = False
+    model_config = ConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False
+    )
 
 
 def get_settings() -> Settings:
