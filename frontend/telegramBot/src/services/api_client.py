@@ -1,0 +1,453 @@
+"""
+API service for interacting with the Django backend.
+
+This module provides a clean interface for making HTTP requests to the 
+Django backend API endpoints, with proper error handling and response parsing.
+"""
+
+import asyncio
+import logging
+from typing import Optional, Dict, Any, List, Union
+from urllib.parse import urljoin, urlencode
+
+import aiohttp
+import requests
+from aiohttp import ClientSession, ClientTimeout, ClientError
+
+from ..models.property import (
+    Listing, 
+    ListingSimple, 
+    APIResponse, 
+    SearchFilters
+)
+from config.settings import Settings, APIEndpoints
+
+
+logger = logging.getLogger(__name__)
+
+# Initialize default settings and endpoints - will be set in __init__
+settings = None
+api_endpoints = None
+
+
+class APIServiceError(Exception):
+    """Base exception for API service errors."""
+    pass
+
+
+class APIConnectionError(APIServiceError):
+    """Raised when API connection fails."""
+    pass
+
+
+class APIResponseError(APIServiceError):
+    """Raised when API returns an error response."""
+    pass
+
+
+class PropertyAPIService:
+    """Service class for property API operations."""
+    
+    def __init__(self, base_url: Optional[str] = None):
+        """
+        Initialize the API client.
+        
+        Args:
+            base_url: Base URL for the API. If None, uses settings.django_api_base_url
+        """
+        # Initialize settings with defaults for non-critical fields
+        try:
+            self.settings = Settings()
+        except Exception:
+            # Fallback to a minimal settings object with defaults
+            class DefaultSettings:
+                django_api_base_url = "http://localhost:8000"
+            self.settings = DefaultSettings()
+        
+        try:
+            self.api_endpoints = APIEndpoints(base_url=self.settings.django_api_base_url)
+        except Exception:
+            # Fallback to basic endpoints
+            class DefaultEndpoints:
+                listings = f"{self.settings.django_api_base_url}/listing/listings/"
+                listing_detail = f"{self.settings.django_api_base_url}/listing/listings/"
+                nearby_search = f"{self.settings.django_api_base_url}/listing/listings/"
+                price_range_search = f"{self.settings.django_api_base_url}/listing/listings/"
+                filter_summary = f"{self.settings.django_api_base_url}/listing/listings/"
+            self.api_endpoints = DefaultEndpoints()
+        
+        self.base_url = base_url or self.settings.django_api_base_url
+        self.timeout = ClientTimeout(total=30)  # Add timeout attribute
+        self.session = None
+        
+    async def __aenter__(self):
+        """Async context manager entry."""
+        self.session = ClientSession(timeout=self.timeout)
+        return self
+    
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        """Async context manager exit."""
+        if self.session:
+            await self.session.close()
+    
+    async def close(self):
+        """Close the API service and clean up resources."""
+        if self.session:
+            await self.session.close()
+            self.session = None
+            logger.debug("API service session closed")
+    
+    async def _ensure_session(self):
+        """Ensure the session is initialized."""
+        if not self.session:
+            self.session = ClientSession(timeout=self.timeout)
+            logger.debug("API service session initialized")
+    
+    async def _make_request(
+        self, 
+        method: str, 
+        url: str, 
+        params: Optional[Dict[str, Any]] = None,
+        **kwargs
+    ) -> Dict[str, Any]:
+        """
+        Make an async HTTP request.
+        
+        Args:
+            method: HTTP method (GET, POST, etc.)
+            url: Request URL
+            params: Query parameters
+            **kwargs: Additional arguments for aiohttp
+            
+        Returns:
+            Response data as dictionary
+            
+        Raises:
+            APIConnectionError: If connection fails
+            APIResponseError: If API returns error response
+        """
+        # Ensure session is initialized
+        await self._ensure_session()
+        
+        try:
+            logger.debug(f"Making {method} request to {url} with params: {params}")
+            
+            async with self.session.request(
+                method, 
+                url, 
+                params=params, 
+                **kwargs
+            ) as response:
+                
+                # Log response details
+                logger.debug(f"Response status: {response.status}")
+                
+                # Check for HTTP errors
+                if response.status >= 400:
+                    error_text = await response.text()
+                    logger.error(f"API error {response.status}: {error_text}")
+                    raise APIResponseError(
+                        f"API returned {response.status}: {error_text}"
+                    )
+                
+                # Parse JSON response
+                try:
+                    data = await response.json()
+                    logger.debug(f"Response data keys: {list(data.keys()) if isinstance(data, dict) else type(data)}")
+                    return data
+                except Exception as e:
+                    logger.error(f"Failed to parse JSON response: {e}")
+                    raise APIResponseError(f"Invalid JSON response: {e}")
+                    
+        except ClientError as e:
+            logger.error(f"Connection error: {e}")
+            raise APIConnectionError(f"Failed to connect to API: {e}")
+        except Exception as e:
+            logger.error(f"Unexpected error in API request: {e}")
+            raise APIServiceError(f"Unexpected error: {e}")
+    
+    async def search_properties(
+        self, 
+        filters: Optional[SearchFilters] = None
+    ) -> APIResponse:
+        """
+        Search properties with optional filters.
+        
+        Args:
+            filters: Search filters to apply
+            
+        Returns:
+            API response with property listings
+        """
+        url = self.api_endpoints.listings
+        params = {}
+        
+        if filters:
+            params = filters.to_query_params()
+        
+        logger.info(f"Searching properties with filters: {params}")
+        
+        try:
+            data = await self._make_request("GET", url, params=params)
+            
+            # Parse response into our models
+            response = APIResponse.parse_obj(data)
+            
+            # Convert results to appropriate model type based on detail level
+            detail_level = params.get("detail", "simple")
+            if detail_level == "simple":
+                response.results = [
+                    ListingSimple.parse_obj(item) for item in response.results
+                ]
+            else:
+                response.results = [
+                    Listing.parse_obj(item) for item in response.results
+                ]
+            
+            logger.info(f"Found {response.count} properties")
+            return response
+            
+        except Exception as e:
+            logger.error(f"Failed to search properties: {e}")
+            raise
+    
+    async def get_property_details(self, property_id: int) -> Listing:
+        """
+        Get detailed information for a specific property.
+        
+        Args:
+            property_id: ID of the property to retrieve
+            
+        Returns:
+            Complete property listing
+        """
+        url = f"{self.api_endpoints.listing_detail}{property_id}/"
+        
+        logger.info(f"Getting details for property {property_id}")
+        
+        try:
+            data = await self._make_request("GET", url)
+            listing = Listing.parse_obj(data)
+            
+            logger.info(f"Retrieved property details for {listing.mls_number}")
+            return listing
+            
+        except Exception as e:
+            logger.error(f"Failed to get property details: {e}")
+            raise
+    
+    async def nearby_search(
+        self, 
+        latitude: float, 
+        longitude: float, 
+        radius_km: float = 10.0
+    ) -> APIResponse:
+        """
+        Search for properties near a location.
+        
+        Args:
+            latitude: Latitude coordinate
+            longitude: Longitude coordinate
+            radius_km: Search radius in kilometers
+            
+        Returns:
+            API response with nearby properties
+        """
+        url = self.api_endpoints.nearby_search
+        params = {
+            "latitude": latitude,
+            "longitude": longitude,
+            "radius_km": radius_km
+        }
+        
+        logger.info(f"Searching properties near ({latitude}, {longitude}) within {radius_km}km")
+        
+        try:
+            data = await self._make_request("GET", url, params=params)
+            response = APIResponse.parse_obj(data)
+            
+            # Convert to Listing objects
+            response.results = [
+                Listing.parse_obj(item) for item in response.results
+            ]
+            
+            logger.info(f"Found {response.count} nearby properties")
+            return response
+            
+        except Exception as e:
+            logger.error(f"Failed to search nearby properties: {e}")
+            raise
+    
+    async def price_range_search(
+        self, 
+        min_price: Optional[float] = None, 
+        max_price: Optional[float] = None
+    ) -> APIResponse:
+        """
+        Search properties by price range.
+        
+        Args:
+            min_price: Minimum price
+            max_price: Maximum price
+            
+        Returns:
+            API response with properties in price range
+        """
+        url = self.api_endpoints.price_range_search
+        params = {}
+        
+        if min_price is not None:
+            params["min_price"] = min_price
+        if max_price is not None:
+            params["max_price"] = max_price
+        
+        logger.info(f"Searching properties in price range ${min_price} - ${max_price}")
+        
+        try:
+            data = await self._make_request("GET", url, params=params)
+            response = APIResponse.parse_obj(data)
+            
+            # Convert to Listing objects
+            response.results = [
+                Listing.parse_obj(item) for item in response.results
+            ]
+            
+            logger.info(f"Found {response.count} properties in price range")
+            return response
+            
+        except Exception as e:
+            logger.error(f"Failed to search by price range: {e}")
+            raise
+    
+    async def get_filter_summary(
+        self, 
+        filters: Optional[SearchFilters] = None
+    ) -> Dict[str, Any]:
+        """
+        Get summary statistics for filtered results.
+        
+        Args:
+            filters: Search filters to apply
+            
+        Returns:
+            Summary statistics dictionary
+        """
+        url = self.api_endpoints.filter_summary
+        params = {}
+        
+        if filters:
+            params = filters.to_query_params()
+        
+        logger.info("Getting filter summary")
+        
+        try:
+            data = await self._make_request("GET", url, params=params)
+            return data
+            
+        except Exception as e:
+            logger.error(f"Failed to get filter summary: {e}")
+            raise
+
+
+class SyncPropertyAPIService:
+    """Synchronous version of the API service for simple operations."""
+    
+    def __init__(self, base_url: Optional[str] = None, timeout: int = 30):
+        """
+        Initialize the sync API service.
+        
+        Args:
+            base_url: Base URL for the API
+            timeout: Request timeout in seconds
+        """
+        # Initialize settings with defaults for non-critical fields
+        try:
+            self.settings = Settings()
+        except Exception:
+            # Fallback to a minimal settings object with defaults
+            class DefaultSettings:
+                django_api_base_url = "http://localhost:8000"
+            self.settings = DefaultSettings()
+        
+        try:
+            self.api_endpoints = APIEndpoints(base_url=self.settings.django_api_base_url)
+        except Exception:
+            # Fallback to basic endpoints
+            class DefaultEndpoints:
+                listings = f"{self.settings.django_api_base_url}/listing/listings/"
+                listing_detail = f"{self.settings.django_api_base_url}/listing/listings/"
+                nearby_search = f"{self.settings.django_api_base_url}/listing/listings/"
+                price_range_search = f"{self.settings.django_api_base_url}/listing/listings/"
+                filter_summary = f"{self.settings.django_api_base_url}/listing/listings/"
+            self.api_endpoints = DefaultEndpoints()
+        
+        self.base_url = base_url or self.settings.django_api_base_url
+        self.timeout = timeout
+    
+    def _make_request(
+        self, 
+        method: str, 
+        url: str, 
+        params: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """
+        Make a synchronous HTTP request.
+        
+        Args:
+            method: HTTP method
+            url: Request URL
+            params: Query parameters
+            
+        Returns:
+            Response data as dictionary
+        """
+        try:
+            logger.debug(f"Making sync {method} request to {url}")
+            
+            response = requests.request(
+                method, 
+                url, 
+                params=params, 
+                timeout=self.timeout
+            )
+            
+            # Check for HTTP errors
+            response.raise_for_status()
+            
+            # Parse JSON
+            return response.json()
+            
+        except requests.RequestException as e:
+            logger.error(f"Sync API request failed: {e}")
+            raise APIConnectionError(f"Request failed: {e}")
+    
+    def test_connection(self) -> bool:
+        """
+        Test if the API is accessible.
+        
+        Returns:
+            True if API is accessible, False otherwise
+        """
+        try:
+            url = self.api_endpoints.listings
+            params = {"page_size": 1, "detail": "simple"}
+            
+            self._make_request("GET", url, params=params)
+            logger.info("API connection test successful")
+            return True
+            
+        except Exception as e:
+            logger.warning(f"API connection test failed: {e}")
+            return False
+
+
+# Convenience function for async operations
+async def get_property_api_service() -> PropertyAPIService:
+    """Get an async property API service instance."""
+    return PropertyAPIService()
+
+
+# Convenience function for sync operations
+def get_sync_property_api_service() -> SyncPropertyAPIService:
+    """Get a sync property API service instance."""
+    return SyncPropertyAPIService()
