@@ -168,22 +168,33 @@ class PropertyAPIService:
     
     async def search_properties(
         self, 
-        filters: Optional[SearchFilters] = None
+        filters: Optional[SearchFilters] = None,
+        page: int = 1,
+        page_size: int = 20,
+        detail_level: str = "simple"
     ) -> APIResponse:
         """
         Search properties with optional filters.
         
         Args:
             filters: Search filters to apply
+            page: Page number for pagination
+            page_size: Number of results per page
+            detail_level: Level of detail ("simple" or "full")
             
         Returns:
             API response with property listings
         """
         url = self.api_endpoints.listings
-        params = {}
+        params = {
+            "page": page,
+            "page_size": page_size,
+            "detail": detail_level
+        }
         
         if filters:
-            params = filters.to_query_params()
+            filter_params = filters.to_query_params()
+            params.update(filter_params)
         
         logger.info(f"Searching properties with filters: {params}")
         
@@ -191,17 +202,17 @@ class PropertyAPIService:
             data = await self._make_request("GET", url, params=params)
             
             # Parse response into our models
-            response = APIResponse.parse_obj(data)
+            response = APIResponse(**data)
             
-            # Convert results to appropriate model type based on detail level
+            # Convert results to appropriate model type based on detail level  
             detail_level = params.get("detail", "simple")
             if detail_level == "simple":
                 response.results = [
-                    ListingSimple.parse_obj(item) for item in response.results
+                    ListingSimple(**item) for item in response.results
                 ]
             else:
                 response.results = [
-                    Listing.parse_obj(item) for item in response.results
+                    Listing(**item) for item in response.results
                 ]
             
             logger.info(f"Found {response.count} properties")
@@ -227,7 +238,7 @@ class PropertyAPIService:
         
         try:
             data = await self._make_request("GET", url)
-            listing = Listing.parse_obj(data)
+            listing = Listing(**data)
             
             logger.info(f"Retrieved property details for {listing.mls_number}")
             return listing
@@ -264,11 +275,11 @@ class PropertyAPIService:
         
         try:
             data = await self._make_request("GET", url, params=params)
-            response = APIResponse.parse_obj(data)
+            response = APIResponse(**data)
             
             # Convert to Listing objects
             response.results = [
-                Listing.parse_obj(item) for item in response.results
+                Listing(**item) for item in response.results
             ]
             
             logger.info(f"Found {response.count} nearby properties")
@@ -305,11 +316,11 @@ class PropertyAPIService:
         
         try:
             data = await self._make_request("GET", url, params=params)
-            response = APIResponse.parse_obj(data)
+            response = APIResponse(**data)
             
             # Convert to Listing objects
             response.results = [
-                Listing.parse_obj(item) for item in response.results
+                Listing(**item) for item in response.results
             ]
             
             logger.info(f"Found {response.count} properties in price range")

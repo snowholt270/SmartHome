@@ -42,7 +42,7 @@ class BaseAgentState(BaseModel):
     Contains common state information shared across agent workflows
     """
     user_id: int = Field(..., description="Telegram user ID")
-    chat_id: int = Field(..., description="Telegram chat ID") 
+    chat_id: Optional[int] = Field(default=None, description="Telegram chat ID") 
     current_step: str = Field(default="init", description="Current workflow step")
     error_count: int = Field(default=0, description="Number of errors encountered")
     last_activity: datetime = Field(default_factory=datetime.now, description="Last activity timestamp")

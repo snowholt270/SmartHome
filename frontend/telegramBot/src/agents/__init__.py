@@ -6,11 +6,13 @@ Multi-agent system powered by LangGraph for intelligent property search and reco
 from .base_agent import BasePropertyAgent
 from .search_agent import PropertySearchAgent
 from .conversation_agent import ConversationAgent
+from .recommendation_agent import RecommendationAgent
 
 __all__ = [
     "BasePropertyAgent",
     "PropertySearchAgent", 
     "ConversationAgent",
+    "RecommendationAgent",
 ]
 
 # Version info
