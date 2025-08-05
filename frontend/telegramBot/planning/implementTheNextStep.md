@@ -1,3 +1,12 @@
+Step 3: Conversation Agent Implementation
+For the more info:
+```
+"Create and run a VS Code task to start the Django server in the background"
+For Testing/Monitoring:
+
+"Create and run a separate VS Code task to test the API endpoints"
+For Checking Outputs:
+```
 # 🚀 **Copilot Prompt – Implement Next LangGraph Step**
 
 ### **Project Context**  
