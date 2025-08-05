@@ -51,6 +51,9 @@ class MapData(models.Model):
     longitude = models.FloatField(null=True, blank=True)
     point = models.CharField(max_length=200, null=True, blank=True)
     place_id = models.CharField(max_length=200, null=True, blank=True)
+    
+    def __str__(self):
+        return f"MapData: {self.latitude}, {self.longitude}"
 
 
 class Office(models.Model):
