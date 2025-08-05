@@ -72,6 +72,7 @@ class SearchResponse(BaseModel):
     page_info: Optional[Dict[str, Any]] = Field(default=None, description="Pagination information")
     error_message: Optional[str] = Field(default=None, description="Error message if failed")
     suggestions: List[str] = Field(default_factory=list, description="Search suggestions")
+    workflow_metadata: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Workflow execution metadata")
 
 
 class ParsedSearchCriteria(BaseModel):

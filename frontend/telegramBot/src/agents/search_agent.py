@@ -1,32 +1,30 @@
 """
-PropertySearchAgent implementation using LangGraph StateGraph
-Handles natural language property search queries and converts them to structured searches
+PropertySearchAgent using LangGraph for intelligent property search workflows
 """
 
 import asyncio
-from typing import Dict, Any, List, Optional, Union, Annotated
+import re
+from typing import Dict, Any, TypedDict, Optional, List, Annotated, Union
 from datetime import datetime
+from decimal import Decimal
+
 import structlog
 from langchain_core.messages import BaseMessage, HumanMessage, AIMessage
-from langgraph.graph import StateGraph, START, END
-from langgraph.graph.message import add_messages
-from langgraph.prebuilt import ToolNode
-from langchain_core.tools import tool
 from langchain_google_genai import ChatGoogleGenerativeAI
-from pydantic import BaseModel, Field
+from langgraph.graph import StateGraph, START, END
 
 from src.agents.base_agent import BasePropertyAgent, AgentError
-from src.services.api_client import PropertyAPIService, APIServiceError
-from src.models.property import SearchFilters, Listing, APIResponse, BotUserState
 from src.agents.schemas.search_schemas import (
-    SearchRequest, SearchResponse, SearchValidationResult,
-    ParsedSearchCriteria, SearchIntent, SearchType, SearchAgentState
+    SearchAgentState, SearchRequest, SearchResponse, 
+    SearchValidationResult, ParsedSearchCriteria, SearchIntent, SearchType
 )
 from src.agents.tools.search_tools import (
     search_properties_tool, validate_search_filters_tool,
     parse_natural_language_query_tool, classify_search_intent_tool,
     format_search_results_tool
 )
+from src.services.api_client import PropertyAPIService, APIServiceError
+from src.models.property import SearchFilters, APIResponse, Listing, BotUserState
 
 logger = structlog.get_logger(__name__)
 
@@ -156,19 +154,56 @@ class PropertySearchAgent(BasePropertyAgent):
             # Execute the workflow
             final_state = await self.graph.ainvoke(initial_state)
             
+            # Debug logging
+            logger.info(
+                "Workflow completed",
+                has_search_results=hasattr(final_state, 'search_results') if not isinstance(final_state, dict) else 'search_results' in final_state,
+                search_results_value=getattr(final_state, 'search_results', None) is not None if not isinstance(final_state, dict) else final_state.get('search_results') is not None,
+                final_state_type=type(final_state).__name__
+            )
+            
             # Extract the search response from final state
-            if hasattr(final_state, 'search_results') and final_state.search_results:
-                response = final_state.search_results
+            # LangGraph may return state as dict or object
+            if isinstance(final_state, dict):
+                search_results = final_state.get('search_results')
+            else:
+                search_results = getattr(final_state, 'search_results', None)
+            
+            if search_results:
+                response = search_results
                 
-                # Add workflow metadata
-                if not hasattr(response, 'workflow_metadata'):
-                    response.workflow_metadata = {}
-                response.workflow_metadata.update({
+                # Extract additional data from final state
+                if isinstance(final_state, dict):
+                    search_intent = final_state.get('search_intent')
+                    validation_result = final_state.get('validation_result')
+                    last_activity = final_state.get('last_activity')
+                else:
+                    search_intent = getattr(final_state, 'search_intent', None)
+                    validation_result = getattr(final_state, 'validation_result', None)
+                    last_activity = getattr(final_state, 'last_activity', None)
+                
+                # Create workflow metadata
+                workflow_metadata = {
                     "agent": self.agent_name,
-                    "search_intent": final_state.search_intent.model_dump() if final_state.search_intent else None,
-                    "validation_result": final_state.validation_result.model_dump() if final_state.validation_result else None,
-                    "processing_time": (datetime.now() - final_state.last_activity).total_seconds()
-                })
+                    "search_intent": search_intent.model_dump() if search_intent and hasattr(search_intent, 'model_dump') else search_intent,
+                    "validation_result": validation_result.model_dump() if validation_result and hasattr(validation_result, 'model_dump') else validation_result,
+                    "processing_time": (datetime.now() - last_activity).total_seconds() if last_activity else None,
+                    "workflow_state_type": type(final_state).__name__
+                }
+                
+                # Create a new response with workflow metadata if it doesn't exist or is empty
+                if not hasattr(response, 'workflow_metadata') or response.workflow_metadata is None or response.workflow_metadata == {}:
+                    response = SearchResponse(
+                        success=response.success,
+                        results=response.results,
+                        formatted_message=response.formatted_message,
+                        search_summary=response.search_summary,
+                        total_found=response.total_found,
+                        page_info=response.page_info,
+                        error_message=response.error_message,
+                        suggestions=response.suggestions,
+                        workflow_metadata=workflow_metadata
+                    )
                 
                 return response
             else:
@@ -194,12 +229,12 @@ class PropertySearchAgent(BasePropertyAgent):
     async def _classify_intent(self, state: SearchAgentState) -> SearchAgentState:
         """Classify the search intent from user query"""
         try:
-            intent = classify_search_intent_tool(state.user_query)
+            intent = classify_search_intent_tool(state.user_message)
             state.search_intent = intent
             
             logger.info(
                 "Search intent classified",
-                query=state.user_query,
+                query=state.user_message,
                 intent_type=intent.search_type.value,
                 confidence=intent.confidence
             )
@@ -213,7 +248,7 @@ class PropertySearchAgent(BasePropertyAgent):
                 search_type=SearchType.GENERAL,
                 confidence=0.5,
                 extracted_filters={},
-                original_message=state.user_query
+                original_message=state.user_message
             )
             return state
     
@@ -245,7 +280,7 @@ class PropertySearchAgent(BasePropertyAgent):
             logger.info(
                 "Natural language parsed",
                 query=state.user_message,
-                extracted_filters=filters.dict(exclude_unset=True)
+                extracted_filters=filters.model_dump(exclude_unset=True)
             )
             
             return state
@@ -267,7 +302,7 @@ class PropertySearchAgent(BasePropertyAgent):
                 )
             
             # Use the tool to validate filters
-            validation_result = validate_search_filters_tool(state.current_search.filters)
+            validation_result = await validate_search_filters_tool(state.current_search.filters)
             state.validation_result = validation_result
             
             # Use validated filters if available
@@ -318,7 +353,7 @@ class PropertySearchAgent(BasePropertyAgent):
                 "Property search executed",
                 success=search_response.success,
                 total_found=search_response.total_found,
-                query=state.user_query
+                query=state.user_message
             )
             
             return state
@@ -329,7 +364,7 @@ class PropertySearchAgent(BasePropertyAgent):
             state.search_results = SearchResponse(
                 success=False,
                 formatted_message="Sorry, I couldn't complete the property search.",
-                search_summary=f"Search for: {state.user_query}",
+                search_summary=f"Search for: {state.user_message}",
                 error_message=str(e),
                 suggestions=["Please try again with different search terms"]
             )
@@ -346,7 +381,7 @@ class PropertySearchAgent(BasePropertyAgent):
                 state.search_results = SearchResponse(
                     success=False,
                     formatted_message=f"I found some issues with your search:\n{errors_text}\n\nSuggestions:\n• {suggestions_text}",
-                    search_summary=f"Search for: {state.user_query}",
+                    search_summary=f"Search for: {state.user_message}",
                     error_message="Validation failed",
                     suggestions=state.validation_result.suggestions
                 )
@@ -356,7 +391,7 @@ class PropertySearchAgent(BasePropertyAgent):
                 state.search_results = SearchResponse(
                     success=False,
                     formatted_message="Sorry, no search results could be generated.",
-                    search_summary=f"Search for: {state.user_query}",
+                    search_summary=f"Search for: {state.user_message}",
                     suggestions=["Please try a different search"]
                 )
             
@@ -377,7 +412,7 @@ class PropertySearchAgent(BasePropertyAgent):
             state.search_results = SearchResponse(
                 success=False,
                 formatted_message="Sorry, I encountered an error while formatting the search results.",
-                search_summary=f"Search for: {state.user_query}",
+                search_summary=f"Search for: {state.user_message}",
                 error_message=str(e)
             )
             return state
@@ -395,15 +430,15 @@ class PropertySearchAgent(BasePropertyAgent):
     async def _generate_smart_suggestions(self, state: SearchAgentState) -> SearchAgentState:
         """Generate AI-powered search suggestions"""
         try:
-            if not state.search_response:
+            if not state.search_results:
                 return state
             
             # Use Gemini to generate contextual suggestions
             prompt = f"""
-            Based on this property search that returned {state.search_response.total_found or 0} results:
+            Based on this property search that returned {state.search_results.total_found or 0} results:
             
-            User Query: "{state.user_query}"
-            Search Filters: {state.search_filters.dict(exclude_unset=True) if state.search_filters else "None"}
+            User Query: "{state.user_message}"
+            Search Filters: {state.current_search.filters.model_dump(exclude_unset=True) if state.current_search and state.current_search.filters else "None"}
             
             Please provide 3-5 specific, actionable suggestions to improve this search.
             Focus on practical adjustments like:
@@ -429,16 +464,16 @@ class PropertySearchAgent(BasePropertyAgent):
                 ]
                 
                 # Combine with existing suggestions
-                existing_suggestions = state.search_response.suggestions or []
+                existing_suggestions = state.search_results.suggestions or []
                 combined_suggestions = existing_suggestions + ai_suggestions[:3]  # Limit to 3 AI suggestions
                 
                 # Update the search response
-                state.search_response.suggestions = combined_suggestions
+                state.search_results.suggestions = combined_suggestions
                 
                 # Add AI suggestions to formatted message if no results
-                if state.search_response.total_found == 0:
+                if state.search_results.total_found == 0:
                     suggestions_text = "\n• ".join(ai_suggestions[:3])
-                    state.search_response.formatted_message += f"\n\n💡 Try these suggestions:\n• {suggestions_text}"
+                    state.search_results.formatted_message += f"\n\n💡 Try these suggestions:\n• {suggestions_text}"
                 
                 logger.info("Smart suggestions generated", count=len(ai_suggestions))
                 
@@ -451,7 +486,7 @@ class PropertySearchAgent(BasePropertyAgent):
                     "Adjust the number of bedrooms/bathrooms",
                     "Try a different property type"
                 ]
-                state.search_response.suggestions = (state.search_response.suggestions or []) + fallback_suggestions[:2]
+                state.search_results.suggestions = (state.search_results.suggestions or []) + fallback_suggestions[:2]
             
             return state
             
@@ -563,7 +598,7 @@ class PropertySearchAgent(BasePropertyAgent):
             # This is a placeholder for future market analysis features
             # Could integrate with external APIs for market data, trends, etc.
             
-            logger.info("Analyzing search trends", filters=search_filters.dict(exclude_unset=True))
+            logger.info("Analyzing search trends", filters=search_filters.model_dump(exclude_unset=True))
             
             return {
                 "status": "analysis_available",
