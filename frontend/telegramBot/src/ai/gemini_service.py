@@ -269,9 +269,19 @@ Respond with JSON format:
             response = await self._generate_response_async(prompt)
             
             try:
-                parsed = json.loads(response)
+                # Clean up the response - remove code block markers if present
+                cleaned_response = response.strip()
+                if cleaned_response.startswith('```json'):
+                    cleaned_response = cleaned_response[7:]  # Remove ```json
+                if cleaned_response.startswith('```'):
+                    cleaned_response = cleaned_response[3:]  # Remove ```
+                if cleaned_response.endswith('```'):
+                    cleaned_response = cleaned_response[:-3]  # Remove trailing ```
+                
+                parsed = json.loads(cleaned_response.strip())
                 return parsed
-            except json.JSONDecodeError:
+            except json.JSONDecodeError as e:
+                logger.warning(f"Failed to parse intent JSON: {e}, raw response: {response}")
                 return {"intent": "other", "confidence": 0.0}
                 
         except Exception as e:

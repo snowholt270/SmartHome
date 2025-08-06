@@ -14,9 +14,11 @@ from typing import Optional
 from config.settings import Settings
 from src.handlers.bot_handlers import BotHandlers
 from src.services.api_client import PropertyAPIService
+from src.agents.search_agent import PropertySearchAgent
 from src.ai.gemini_service import PropertySearchAI
 from src.utils.session_manager import SessionManager
 from src.utils.formatting import PropertyFormatter
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 # Configure logging
 logging.basicConfig(
@@ -38,6 +40,7 @@ class SmartHomeBotApp:
         """
         self.settings = settings or Settings()
         self.api_service: Optional[PropertyAPIService] = None
+        self.search_agent: Optional[PropertySearchAgent] = None
         self.ai_service: Optional[PropertySearchAI] = None
         self.session_manager: Optional[SessionManager] = None
         self.formatter: Optional[PropertyFormatter] = None
@@ -56,6 +59,18 @@ class SmartHomeBotApp:
                 base_url=self.settings.django_api_base_url
             )
             
+            # Initialize search agent with API service and Gemini model
+            gemini_model = ChatGoogleGenerativeAI(
+                model="gemini-2.0-flash-exp",
+                temperature=0.1,
+                max_tokens=4096,
+                google_api_key=self.settings.gemini_api_key
+            )
+            self.search_agent = PropertySearchAgent(
+                api_service=self.api_service,
+                gemini_model=gemini_model
+            )
+            
             # AI service for natural language processing
             self.ai_service = PropertySearchAI(
                 api_key=self.settings.gemini_api_key
@@ -69,10 +84,11 @@ class SmartHomeBotApp:
             # Property formatter for Telegram messages
             self.formatter = PropertyFormatter()
             
-            # Bot handlers
+            # Bot handlers with search agent
             self.bot_handlers = BotHandlers(
                 bot_token=self.settings.telegram_bot_token,
                 api_service=self.api_service,
+                search_agent=self.search_agent,
                 ai_service=self.ai_service,
                 session_manager=self.session_manager,
                 formatter=self.formatter

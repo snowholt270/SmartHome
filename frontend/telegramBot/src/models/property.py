@@ -103,7 +103,7 @@ class Timestamps(BaseModel):
 
 
 class PropertyDetails(BaseModel):
-    """Detailed property information."""
+    """Detailed property information matching Django API schema."""
     id: Optional[int] = None
     air_conditioning: Optional[str] = None
     basement1: Optional[str] = None
@@ -126,6 +126,64 @@ class PropertyDetails(BaseModel):
     driveway: Optional[str] = None
     water_source: Optional[str] = None
     water_front: Optional[bool] = None
+    
+    # Additional fields from API schema
+    bathrooms: Optional[List[Dict[str, Any]]] = Field(default_factory=list)
+    elevator: Optional[bool] = None
+    exterior_construction1: Optional[str] = None
+    exterior_construction2: Optional[str] = None
+    extras: Optional[List[str]] = Field(default_factory=list)
+    numbath_rooms_Plus: Optional[int] = None  # Note: API has typo in field name
+    num_bedrooms_plus: Optional[int] = None
+    num_fireplaces: Optional[int] = None
+    num_arage_spaces: Optional[int] = None  # Note: API has typo "arage" instead of "garage"
+    num_parking_spaces: Optional[int] = None
+    num_rooms: Optional[int] = None
+    num_rooms_plus: Optional[int] = None
+    patio: Optional[str] = None
+    virtual_tourUrl: Optional[str] = None
+    land_access_type: Optional[str] = None
+    view_type: Optional[str] = None
+    zoning_description: Optional[str] = None
+    analytics_clicks: Optional[int] = None
+    more_information_link: Optional[str] = None
+    alternate_URL_ideo_link: Optional[str] = None
+    flooring_type: Optional[List[str]] = Field(default_factory=list)
+    foundation_type: Optional[str] = None
+    landscape_features: Optional[List[str]] = Field(default_factory=list)
+    fire_protection: Optional[List[str]] = Field(default_factory=list)
+    roof_materials: Optional[List[str]] = Field(default_factory=list)
+    farm_type: Optional[str] = None
+    zoning_type: Optional[str] = None
+    business_type: Optional[str] = None
+    business_sub_type: Optional[str] = None
+    land_disposition: Optional[str] = None
+    storage_type: Optional[str] = None
+    construction_style_splitLevel: Optional[str] = None
+    construction_status: Optional[str] = None
+    loading_type: Optional[str] = None
+    ceiling_type: Optional[str] = None
+    live_streamEventURL: Optional[str] = None
+    energuide_rating: Optional[str] = None
+    amperage: Optional[str] = None
+    sewer_type: Optional[str] = None
+    lease_terms: Optional[str] = None
+    central_airConditioning: Optional[bool] = None
+    certification_level: Optional[str] = None
+    energy_certification: Optional[str] = None
+    park_costMonthly: Optional[str] = None
+    common_elements_included: Optional[bool] = None
+    green_property_information_statement: Optional[str] = None
+    handicapped_equipped: Optional[bool] = None
+    laundry_level: Optional[str] = None
+    numkitchens: Optional[int] = None
+    num_kitchens_plus: Optional[int] = None
+    sqft_range: Optional[str] = None
+    num_driveway_spaces: Optional[int] = None
+    HOAFee: Optional[str] = None
+    HOAFee2: Optional[str] = None
+    HOAFee3: Optional[str] = None
+    num_bathrooms_half: Optional[int] = None
 
     @property
     def sqft_int(self) -> Optional[int]:
@@ -181,10 +239,59 @@ class Lot(BaseModel):
     size: Optional[str] = None
     source: Optional[str] = None
     irregular: Optional[bool] = None
+    dimensions_source: Optional[str] = None
+    dimensions: Optional[str] = None
+    square_feet: Optional[str] = None
+    features: Optional[List[str]] = Field(default_factory=list)
+    taxLot: Optional[str] = None
+
+
+class Commercial(BaseModel):
+    """Commercial property details."""
+    id: Optional[int] = None
+    amps: Optional[str] = None
+    area_influences: Optional[Dict[str, Any]] = Field(default_factory=dict)
+    bay_size: Optional[Dict[str, Any]] = Field(default_factory=dict)
+    expenses: Optional[Dict[str, Any]] = Field(default_factory=dict)
+    business_type: Optional[str] = None
+    ceiling_height_inches: Optional[str] = None
+    ceiling_height_feet: Optional[str] = None
+    freestanding: Optional[str] = None
+    industrial_area_code: Optional[str] = None
+    lot_code: Optional[str] = None
+    list_price_code: Optional[str] = None
+    min_lease_term_months: Optional[str] = None
+    retail_area: Optional[str] = None
+    retail_area_code: Optional[str] = None
+    shipping_doors: Optional[Dict[str, Any]] = Field(default_factory=dict)
+    max_lease_term_months: Optional[str] = None
+    total_area_code: Optional[str] = None
+    tax_type: Optional[str] = None
+    utilities: Optional[str] = None
+    seller_property_info_statement: Optional[str] = None
+    water: Optional[str] = None
+    zoning: Optional[str] = None
+
+
+class Rooms(BaseModel):
+    """Property rooms information."""
+    id: Optional[int] = None
+    rooms: Optional[List[Dict[str, Any]]] = Field(default_factory=list)
+
+
+class OpenHouse(BaseModel):
+    """Open house information."""
+    id: Optional[int] = None
+    date: Optional[str] = None  # Can be null
+    start_time: Optional[str] = None  # Can be null
+    end_time: Optional[str] = None  # Can be null
+    type: Optional[str] = None  # Can be null
+    status: Optional[str] = None  # Can be null
+    timezone: Optional[str] = None
 
 
 class Listing(BaseModel):
-    """Complete property listing model."""
+    """Complete property listing model matching Django API schema."""
     id: int
     mls_number: Optional[str] = None
     resource: Optional[str] = None
@@ -206,16 +313,20 @@ class Listing(BaseModel):
     simple_days_on_market: Optional[int] = None
     standard_status: Optional[str] = None
     nearby_amenities: Optional[str] = None
+    permissions: Optional[int] = None
     
-    # Relationships
+    # Relationships - all API nested objects
     address: Optional[Address] = None
     map_data: Optional[MapData] = None
     office: Optional[Office] = None
     taxes: Optional[Taxes] = None
     timestamps: Optional[Timestamps] = None
+    commercial: Optional[Commercial] = None
     details: Optional[PropertyDetails] = None
     lot: Optional[Lot] = None
-    agents: Optional[Agent] = None
+    open_house: Optional[OpenHouse] = None
+    rooms: Optional[Rooms] = None
+    agents: Optional[List[Agent]] = Field(default_factory=list)  # Can be null, should be list
     images: Optional[List[PropertyImage]] = Field(default_factory=list)
 
     @property
@@ -307,34 +418,141 @@ class APIResponse(BaseModel):
 
 
 class SearchFilters(BaseModel):
-    """Search filters for property queries."""
+    """Search filters for property queries matching Django API parameters."""
+    # Price filters (use list_price in API)
     min_price: Optional[Decimal] = None
     max_price: Optional[Decimal] = None
+    
+    # Property details filters (use details__ prefix in API)
     min_bedrooms: Optional[int] = None
     max_bedrooms: Optional[int] = None
     min_bathrooms: Optional[int] = None
     max_bathrooms: Optional[int] = None
+    min_sqft: Optional[int] = None
+    max_sqft: Optional[int] = None
+    
+    # Location filters (use address__ prefix in API)
     city: Optional[str] = None
     state: Optional[str] = None
+    zip_code: Optional[str] = None
+    
+    # Property classification
     property_type: Optional[str] = None
     property_class: Optional[str] = None
     status: Optional[str] = None
-    min_sqft: Optional[int] = None
-    max_sqft: Optional[int] = None
+    standard_status: Optional[str] = None
+    occupancy: Optional[str] = None
+    
+    # Additional filters from API
+    year_built_min: Optional[int] = None
+    year_built_max: Optional[int] = None
+    min_days_on_market: Optional[int] = None
+    max_days_on_market: Optional[int] = None
+    min_photo_count: Optional[int] = None
+    board_id: Optional[int] = None
+    
+    # Boolean filters
+    has_swimming_pool: Optional[bool] = None
+    has_fireplace: Optional[bool] = None
+    exclude_no_air_conditioning: Optional[bool] = None
+    exclude_no_garage: Optional[bool] = None
+    
+    # Search parameters
+    search_query: Optional[str] = None  # General search term
+    
+    # Pagination and response format
     page: Optional[int] = 1
     page_size: Optional[int] = 10
-    detail: Optional[str] = "simple"
+    detail: Optional[str] = "simple"  # "simple" or "full"
+    ordering: Optional[str] = None  # API ordering parameter
 
     def to_query_params(self) -> Dict[str, Any]:
-        """Convert filters to query parameters dictionary."""
+        """Convert filters to Django API query parameters."""
         params = {}
         
-        for field_name, field_value in self:
-            if field_value is not None:
-                if isinstance(field_value, Decimal):
-                    params[field_name] = str(field_value)
-                else:
-                    params[field_name] = field_value
+        # Price filters
+        if self.min_price is not None:
+            params["list_price__gte"] = str(self.min_price)
+        if self.max_price is not None:
+            params["list_price__lte"] = str(self.max_price)
+        
+        # Property details filters
+        if self.min_bedrooms is not None:
+            params["details__num_bedrooms__gte"] = self.min_bedrooms
+        if self.max_bedrooms is not None:
+            params["details__num_bedrooms__lte"] = self.max_bedrooms
+        if self.min_bathrooms is not None:
+            params["details__num_bathrooms__gte"] = self.min_bathrooms
+        if self.max_bathrooms is not None:
+            params["details__num_bathrooms__lte"] = self.max_bathrooms
+        if self.min_sqft is not None:
+            params["details__sqft__gte"] = self.min_sqft
+        if self.max_sqft is not None:
+            params["details__sqft__lte"] = self.max_sqft
+        
+        # Year built filters
+        if self.year_built_min is not None:
+            params["details__year_built__gte"] = self.year_built_min
+        if self.year_built_max is not None:
+            params["details__year_built__lte"] = self.year_built_max
+        
+        # Location filters
+        if self.city:
+            params["address__city__contains"] = self.city
+        if self.state:
+            params["address__state__contains"] = self.state
+        if self.zip_code:
+            params["address__zip_code__contains"] = self.zip_code
+        
+        # Property type and status
+        if self.property_type:
+            params["details__property_type__contains"] = self.property_type
+        if self.property_class:
+            params["property_class"] = self.property_class
+        if self.status:
+            params["status__contains"] = self.status
+        if self.standard_status:
+            params["standard_status"] = self.standard_status
+        if self.occupancy:
+            params["occupancy"] = self.occupancy
+        
+        # Days on market
+        if self.min_days_on_market is not None:
+            params["simple_days_on_market__gte"] = self.min_days_on_market
+        if self.max_days_on_market is not None:
+            params["simple_days_on_market__lte"] = self.max_days_on_market
+        
+        # Photo count
+        if self.min_photo_count is not None:
+            params["photo_count__gte"] = self.min_photo_count
+        
+        # Board ID
+        if self.board_id is not None:
+            params["board_id"] = self.board_id
+        
+        # Boolean filters
+        if self.has_swimming_pool is not None:
+            params["details__swimming_pool"] = self.has_swimming_pool
+        if self.has_fireplace is not None:
+            params["details__num_fireplaces__gte"] = 1 if self.has_fireplace else 0
+        if self.exclude_no_air_conditioning:
+            params["exclude_details_air_conditioning_is_null"] = True
+        if self.exclude_no_garage:
+            params["exclude_details_garage_is_null"] = True
+        
+        # General search
+        if self.search_query:
+            params["search"] = self.search_query
+        
+        # Pagination
+        if self.page is not None:
+            params["page"] = self.page
+        if self.page_size is not None:
+            params["page_size"] = self.page_size
+        if self.detail:
+            params["detail"] = self.detail
+        if self.ordering:
+            params["ordering"] = self.ordering
         
         return params
 

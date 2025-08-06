@@ -130,6 +130,9 @@ class TestPropertySearchAgent:
         mock_api_service.search_properties.assert_called_once()
         call_args = mock_api_service.search_properties.call_args[0][0]
         assert isinstance(call_args, SearchFilters)
+        
+        # Check that the parsed criteria match expectations
+        # The parsing and conversion should result in proper API parameters
         assert call_args.city == "Miami"
         assert call_args.max_price == 500000
         assert call_args.min_bedrooms == 3
