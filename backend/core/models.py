@@ -123,7 +123,6 @@ class Details(models.Model):
     num_rooms = models.IntegerField(null=True, blank=True)
     num_rooms_plus = models.IntegerField(null=True, blank=True)
     patio = models.CharField(max_length=50, null=True, blank=True)
-    property_type = models.CharField(max_length=100, null=True, blank=True)
     swimming_pool = models.BooleanField(null=True, blank=True)
     virtual_tourUrl = models.CharField(max_length=500, null=True, blank=True)
     land_access_type = models.CharField(max_length=50, null=True, blank=True)
@@ -153,7 +152,6 @@ class Details(models.Model):
     amperage = models.CharField(max_length=50, null=True, blank=True)
     sewer_type = models.CharField(max_length=100, null=True, blank=True)
     family_room = models.BooleanField(null=True, blank=True)
-    zoning = models.CharField(max_length=50, null=True, blank=True)
     driveway = models.CharField(max_length=50, null=True, blank=True)
     lease_terms = models.CharField(max_length=100, null=True, blank=True)
     central_airConditioning = models.BooleanField(null=True, blank=True)
@@ -171,11 +169,8 @@ class Details(models.Model):
     HOAFee = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     HOAFee2 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     HOAFee3 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    water_source = models.CharField(max_length=100, null=True, blank=True)
     water_front = models.BooleanField(null=True, blank=True)
     num_bathrooms_half = models.IntegerField(null=True, blank=True)
-
-
 
     def __str__(self):
         return f"Details: {self.property_type}, {self.sqft} sqft"
@@ -230,11 +225,10 @@ class Agents(models.Model): # list of agent details
     photo_url = models.CharField(max_length=500, null=True, blank=True)
     social_media = models.JSONField(null=True, blank=True)  # list of social media links
     display_on_internet = models.BooleanField(default=True)
+    
     def __str__(self):
-        return f"Agent: {self.full_name} ({self.agent_number})"
-
-    def __str__(self):
-        return f"Agents (count: {len(self.agents) if self.agents else 0})"
+        full_name = f"{self.first_name or ''} {self.last_name or ''}".strip()
+        return f"Agent: {full_name} ({self.agent_number or 'No Number'})"
 
 
 class Listing(models.Model):
