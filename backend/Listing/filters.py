@@ -3,6 +3,7 @@ from django_filters import rest_framework as filters
 from django.db.models import Q
 from django.db.models.functions import Sqrt, Power
 from core.models import Listing
+import math
 
 class ListingFilter(filters.FilterSet):
     # ===== ADDRESS FILTERS =====
@@ -33,9 +34,9 @@ class ListingFilter(filters.FilterSet):
     
     # ===== MAP DATA FILTERS =====
     # Radius search around a point
-    latitude = filters.NumberFilter(method='filter_by_location')
-    longitude = filters.NumberFilter(method='filter_by_location')
-    radius_km = filters.NumberFilter(method='filter_by_location')
+    latitude = filters.NumberFilter(method='filter_by_location', field_name='map_data__latitude', label='Latitude')
+    longitude = filters.NumberFilter(method='filter_by_location', field_name='map_data__longitude', label='Longitude')
+    radius_km = filters.NumberFilter(method='filter_by_location', label='Radius (km)')
     
     # ===== PRICE FILTERS =====
     min_price = filters.NumberFilter(field_name="list_price", lookup_expr='gte')
@@ -170,19 +171,18 @@ class ListingFilter(filters.FilterSet):
                 lng = float(longitude)
                 radius = float(radius_km) if radius_km else 10
                 
-                # Simple bounding box filter (approximate)
-                # This is a simplified version that doesn't use extra()
-                # For more accurate results, consider using GeoDjango or a spatial database
-                lat_range = radius / 111.0  # Approximate km per degree latitude
-                lng_range = radius / (111.0 * abs(lat / 90.0))  # Approximate km per degree longitude
+                # Approximate degrees per km
+                lat_deg = radius / 111.0
+                cos_lat = max(math.cos(math.radians(lat)), 1e-6)
+                lng_deg = radius / (111.321 * cos_lat)
                 
                 return queryset.filter(
                     map_data__latitude__isnull=False,
                     map_data__longitude__isnull=False,
-                    map_data__latitude__gte=lat - lat_range,
-                    map_data__latitude__lte=lat + lat_range,
-                    map_data__longitude__gte=lng - lng_range,
-                    map_data__longitude__lte=lng + lng_range
+                    map_data__latitude__gte=lat - lat_deg,
+                    map_data__latitude__lte=lat + lat_deg,
+                    map_data__longitude__gte=lng - lng_deg,
+                    map_data__longitude__lte=lng + lng_deg
                 )
             except (ValueError, TypeError):
                 return queryset
