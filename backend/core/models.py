@@ -1,3 +1,4 @@
+# from backend.externapitest.placeapitest import place_id
 from django.db import models
 
 # Create your models here.
@@ -271,3 +272,176 @@ class Images(models.Model):
     
     image_url = models.CharField(max_length=500, null=True, blank=True)
     listing = models.ForeignKey('Listing', related_name='images', on_delete=models.CASCADE, null=True, blank=True)
+
+
+
+class Commercial_Center(models.Model):
+    """Model for commercial centers and shopping areas"""
+    name = models.CharField(max_length=200, null=True, blank=True)
+    commercial_type = models.CharField(max_length=100, null=True, blank=True)
+    center_type = models.CharField(max_length=100, null=True, blank=True)  # mall, plaza, shopping center, etc.
+    place_id = models.CharField(max_length=200, null=True, blank=True, unique=True)
+    website = models.CharField(max_length=500, null=True, blank=True)
+    
+    # Commercial center details
+    categories = models.JSONField(null=True, blank=True)  # Store center categories
+    opening_hours = models.CharField(max_length=200, null=True, blank=True)
+    contact_phone = models.CharField(max_length=50, null=True, blank=True)
+    brand = models.CharField(max_length=200, null=True, blank=True)
+    operator = models.CharField(max_length=200, null=True, blank=True)
+    
+    # Relationships
+    map_data = models.OneToOneField(MapData, on_delete=models.CASCADE, null=True, blank=True)
+    address = models.OneToOneField(Address, on_delete=models.CASCADE, null=True, blank=True)
+    
+    def __str__(self):
+        return f"CommercialCenter: {self.name or 'Unknown'} ({self.commercial_type or 'Unknown Type'})"
+
+
+class TransportCenter(models.Model):
+    """Model for public transport centers and stops"""
+    name = models.CharField(max_length=200, null=True, blank=True)
+    transport_type = models.CharField(max_length=100, null=True, blank=True)  # bus, train, subway, etc.
+    stop_ref = models.CharField(max_length=50, null=True, blank=True)  # Reference number for the stop
+    place_id = models.CharField(max_length=200, null=True, blank=True, unique=True)
+    website = models.CharField(max_length=500, null=True, blank=True)
+    
+    # Transport details
+    categories = models.JSONField(null=True, blank=True)  # Store transport categories
+    operator = models.CharField(max_length=200, null=True, blank=True)
+    network = models.CharField(max_length=200, null=True, blank=True)
+    route_ref = models.CharField(max_length=200, null=True, blank=True)  # Bus route numbers
+    
+    # Amenities
+    has_bench = models.BooleanField(null=True, blank=True)
+    has_shelter = models.BooleanField(null=True, blank=True)
+    has_lighting = models.BooleanField(null=True, blank=True)
+    has_bin = models.BooleanField(null=True, blank=True)
+    has_tactile_paving = models.BooleanField(null=True, blank=True)
+    has_departures_board = models.BooleanField(null=True, blank=True)
+    
+    # Relationships - Changed from OneToOneField to ForeignKey to allow multiple stops at same address
+    map_data = models.OneToOneField(MapData, on_delete=models.CASCADE, null=True, blank=True)
+    address = models.ForeignKey(Address, on_delete=models.CASCADE, null=True, blank=True)
+    
+    def __str__(self):
+        return f"TransportCenter: {self.name or 'Unknown'} ({self.transport_type or 'Unknown Type'})"
+
+
+class EducationCenter(models.Model):
+    """Model for education centers and institutions"""
+    name = models.CharField(max_length=200, null=True, blank=True)
+    education_type = models.CharField(max_length=100, null=True, blank=True)  # school, university, library, etc.
+    institution_level = models.CharField(max_length=100, null=True, blank=True)  # primary, secondary, post-secondary, etc.
+    place_id = models.CharField(max_length=200, null=True, blank=True, unique=True)
+    website = models.CharField(max_length=500, null=True, blank=True)
+    
+    # Education details
+    categories = models.JSONField(null=True, blank=True)  # Store education categories
+    operator = models.CharField(max_length=200, null=True, blank=True)  # Public, Private, Catholic, etc.
+    facilities = models.JSONField(null=True, blank=True)  # Store facility information like internet_access, wheelchair, etc.
+    
+    # Academic information
+    academic_focus = models.CharField(max_length=200, null=True, blank=True)  # STEM, Arts, Business, etc.
+    student_capacity = models.IntegerField(null=True, blank=True)
+    year_established = models.IntegerField(null=True, blank=True)
+    
+    # Contact and operational details
+    contact_phone = models.CharField(max_length=50, null=True, blank=True)
+    contact_email = models.EmailField(null=True, blank=True)
+    opening_hours = models.CharField(max_length=200, null=True, blank=True)
+    
+    # Relationships
+    map_data = models.OneToOneField(MapData, on_delete=models.CASCADE, null=True, blank=True)
+    address = models.ForeignKey(Address, on_delete=models.CASCADE, null=True, blank=True)
+    
+    def __str__(self):
+        return f"EducationCenter: {self.name or 'Unknown'} ({self.education_type or 'Unknown Type'})"
+
+
+class LeisureCenter(models.Model):
+    """Model for leisure centers and recreational facilities"""
+    name = models.CharField(max_length=200, null=True, blank=True)
+    leisure_type = models.CharField(max_length=100, null=True, blank=True)  # park, sports_centre, playground, etc.
+    facility_category = models.CharField(max_length=100, null=True, blank=True)  # outdoor, indoor, mixed, etc.
+    place_id = models.CharField(max_length=200, null=True, blank=True, unique=True)
+    website = models.CharField(max_length=500, null=True, blank=True)
+    
+    # Leisure details
+    categories = models.JSONField(null=True, blank=True)  # Store leisure categories
+    operator = models.CharField(max_length=200, null=True, blank=True)  # Public, Private, Municipal, etc.
+    facilities = models.JSONField(null=True, blank=True)  # Store facility information like equipment, amenities, etc.
+    
+    # Recreational information
+    activities = models.JSONField(null=True, blank=True)  # List of available activities
+    age_groups = models.CharField(max_length=100, null=True, blank=True)  # All ages, children, adults, seniors, etc.
+    accessibility_features = models.JSONField(null=True, blank=True)  # wheelchair, ramps, etc.
+    
+    # Operational details
+    contact_phone = models.CharField(max_length=50, null=True, blank=True)
+    contact_email = models.EmailField(null=True, blank=True)
+    opening_hours = models.CharField(max_length=200, null=True, blank=True)
+    seasonal_availability = models.CharField(max_length=100, null=True, blank=True)  # year-round, seasonal, etc.
+    
+    # Physical characteristics
+    size_acres = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    has_parking = models.BooleanField(null=True, blank=True)
+    has_restrooms = models.BooleanField(null=True, blank=True)
+    has_lighting = models.BooleanField(null=True, blank=True)
+    
+    # Relationships
+    map_data = models.OneToOneField(MapData, on_delete=models.CASCADE, null=True, blank=True)
+    address = models.ForeignKey(Address, on_delete=models.CASCADE, null=True, blank=True)
+    
+    def __str__(self):
+        return f"LeisureCenter: {self.name or 'Unknown'} ({self.leisure_type or 'Unknown Type'})"
+
+
+class HealthcareCenter(models.Model):
+    """Model for healthcare centers and medical facilities"""
+    name = models.CharField(max_length=200, null=True, blank=True)
+    healthcare_type = models.CharField(max_length=100, null=True, blank=True)  # hospital, clinic, pharmacy, dentist, etc.
+    facility_category = models.CharField(max_length=100, null=True, blank=True)  # primary_care, emergency, specialized, etc.
+    place_id = models.CharField(max_length=200, null=True, blank=True, unique=True)
+    website = models.CharField(max_length=500, null=True, blank=True)
+    
+    # Healthcare details
+    categories = models.JSONField(null=True, blank=True)  # Store healthcare categories
+    operator = models.CharField(max_length=200, null=True, blank=True)  # Public, Private, Government, etc.
+    facilities = models.JSONField(null=True, blank=True)  # Store facility information like equipment, services, etc.
+    
+    # Medical services
+    services = models.JSONField(null=True, blank=True)  # List of available medical services
+    specialties = models.JSONField(null=True, blank=True)  # Medical specialties offered
+    insurance_accepted = models.JSONField(null=True, blank=True)  # Types of insurance accepted
+    
+    # Operational details
+    contact_phone = models.CharField(max_length=50, null=True, blank=True)
+    contact_email = models.EmailField(null=True, blank=True)
+    opening_hours = models.CharField(max_length=200, null=True, blank=True)
+    emergency_services = models.BooleanField(null=True, blank=True)  # 24/7 emergency care
+    appointment_required = models.BooleanField(null=True, blank=True)  # Walk-in vs appointment only
+    
+    # Medical staff and capacity
+    doctor_count = models.IntegerField(null=True, blank=True)  # Number of doctors
+    nurse_count = models.IntegerField(null=True, blank=True)  # Number of nurses
+    patient_capacity = models.IntegerField(null=True, blank=True)  # Maximum patient capacity
+    
+    # Accreditation and licensing
+    accreditation = models.CharField(max_length=200, null=True, blank=True)  # Medical board accreditation
+    license_number = models.CharField(max_length=100, null=True, blank=True)  # Medical license number
+    
+    # Physical characteristics
+    has_parking = models.BooleanField(null=True, blank=True)
+    has_restrooms = models.BooleanField(null=True, blank=True)
+    has_wheelchair_access = models.BooleanField(null=True, blank=True)
+    has_ambulance_access = models.BooleanField(null=True, blank=True)
+    
+    # Relationships
+    map_data = models.OneToOneField(MapData, on_delete=models.CASCADE, null=True, blank=True)
+    address = models.ForeignKey(Address, on_delete=models.CASCADE, null=True, blank=True)
+    
+    def __str__(self):
+        return f"HealthcareCenter: {self.name or 'Unknown'} ({self.healthcare_type or 'Unknown Type'})"
+
+
