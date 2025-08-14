@@ -1,0 +1,315 @@
+{
+  "type": {
+    "0": "FeatureCollection"
+  },
+  "features": {
+    "0": [
+      {
+        "type": "Feature",
+        "properties": {
+          "name": "NB Victoria Park/Stampede CTrain Station",
+          "ref": "6807",
+          "country": "Canada",
+          "country_code": "ca",
+          "state": "Alberta",
+          "city": "Calgary",
+          "postcode": "T2G 1E1",
+          "district": "",
+          "neighbourhood": "Beltline",
+          "suburb": "",
+          "street": "1414 Macleod Trail SE",
+          "iso3166_2": "CA-AB",
+          "lon": -114.058503,
+          "lat": 51.038686,
+          "state_code": "AB",
+          "formatted": "NB Victoria Park/Stampede CTrain Station, 1414 Macleod Trail SE, Calgary, AB T2G 1E1, Canada",
+          "address_line1": "NB Victoria Park/Stampede CTrain Station",
+          "address_line2": "1414 Macleod Trail SE, Calgary, AB T2G 1E1, Canada",
+          "categories": [
+            "public_transport",
+            "public_transport.rail"
+          ],
+          "details": [],
+          "datasource": {
+            "sourcename": "osm/gtfs",
+            "attribution": "© OpenStreetMap contributors; GTFS IDs via Transitland",
+            "license": "ODbL/OSM; see notes",
+            "url": "",
+            "raw": {
+              "gtfs_stop_id": "6807",
+              "onestop_id": "s-c3nfke325n-nbvictoriapark~stampedectrainstation",
+              "source": "Transitland + Wikipedia/Commons",
+              "wikipedia": "Victoria Park/Stampede station (Calgary)",
+              "coords_source": "Wikimedia Commons photo map"
+            }
+          },
+          "website": "https://www.calgarytransit.com/",
+          "operator": "Calgary Transit",
+          "network": "CTrain",
+          "distance": 0,
+          "place_id": "2521e29532ab4d83bc86741b715aed07"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -114.058503,
+            51.038686
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "name": "SB Victoria Park/Stampede CTrain Station",
+          "ref": "8556",
+          "country": "Canada",
+          "country_code": "ca",
+          "state": "Alberta",
+          "city": "Calgary",
+          "postcode": "T2G 1E1",
+          "district": "",
+          "neighbourhood": "Beltline",
+          "suburb": "",
+          "street": "1414 Macleod Trail SE",
+          "iso3166_2": "CA-AB",
+          "lon": -114.058503,
+          "lat": 51.038686,
+          "state_code": "AB",
+          "formatted": "SB Victoria Park/Stampede CTrain Station, 1414 Macleod Trail SE, Calgary, AB T2G 1E1, Canada",
+          "address_line1": "SB Victoria Park/Stampede CTrain Station",
+          "address_line2": "1414 Macleod Trail SE, Calgary, AB T2G 1E1, Canada",
+          "categories": [
+            "public_transport",
+            "public_transport.rail"
+          ],
+          "details": [],
+          "datasource": {
+            "sourcename": "osm/gtfs",
+            "attribution": "© OpenStreetMap contributors; GTFS IDs via Transitland",
+            "license": "ODbL/OSM; see notes",
+            "url": "",
+            "raw": {
+              "gtfs_stop_id": "8556",
+              "source": "Moovit + Wikipedia/Commons",
+              "wikipedia": "Victoria Park/Stampede station (Calgary)",
+              "coords_source": "Wikimedia Commons photo map"
+            }
+          },
+          "website": "https://www.calgarytransit.com/",
+          "operator": "Calgary Transit",
+          "network": "CTrain",
+          "distance": 0,
+          "place_id": "2990a046ca664487ae84d6af4c24d5aa"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -114.058503,
+            51.038686
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "name": "Sunnyside LRT Station (SB 9A St NW @ 4 Ave NW)",
+          "ref": "5108",
+          "country": "Canada",
+          "country_code": "ca",
+          "state": "Alberta",
+          "city": "Calgary",
+          "postcode": "",
+          "district": "",
+          "neighbourhood": "Kensington",
+          "suburb": "",
+          "street": "938C 3 Ave NW",
+          "iso3166_2": "CA-AB",
+          "lon": -114.08441,
+          "lat": 51.05596,
+          "state_code": "AB",
+          "formatted": "Sunnyside LRT Station (SB 9A St NW @ 4 Ave NW), 938C 3 Ave NW, Calgary, AB, Canada",
+          "address_line1": "Sunnyside LRT Station (SB 9A St NW @ 4 Ave NW)",
+          "address_line2": "938C 3 Ave NW, Calgary, AB, Canada",
+          "categories": [
+            "public_transport",
+            "public_transport.rail"
+          ],
+          "details": [],
+          "datasource": {
+            "sourcename": "osm/gtfs",
+            "attribution": "© OpenStreetMap contributors; GTFS IDs via Transitland",
+            "license": "ODbL/OSM; see notes",
+            "url": "",
+            "raw": {
+              "gtfs_stop_id": "5108",
+              "onestop_id": "s-c3nf7yw067-sunnysidelrtstationsb9astnw~4avnw",
+              "source": "Transitland + Mapcarta"
+            }
+          },
+          "website": "https://www.calgarytransit.com/",
+          "operator": "Calgary Transit",
+          "network": "CTrain",
+          "distance": 0,
+          "place_id": "28ecad4c94d24750a51a05fc3318a593"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -114.08441,
+            51.05596
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "name": "EB Westbrook CTrain Station",
+          "ref": "3633",
+          "country": "Canada",
+          "country_code": "ca",
+          "state": "Alberta",
+          "city": "Calgary",
+          "postcode": "",
+          "district": "",
+          "neighbourhood": "Signal Hill",
+          "suburb": "",
+          "street": "1421 33 St SW",
+          "iso3166_2": "CA-AB",
+          "lon": -114.13667,
+          "lat": 51.03889,
+          "state_code": "AB",
+          "formatted": "EB Westbrook CTrain Station, 1421 33 St SW, Calgary, AB, Canada",
+          "address_line1": "EB Westbrook CTrain Station",
+          "address_line2": "1421 33 St SW, Calgary, AB, Canada",
+          "categories": [
+            "public_transport",
+            "public_transport.rail"
+          ],
+          "details": [],
+          "datasource": {
+            "sourcename": "osm/gtfs",
+            "attribution": "© OpenStreetMap contributors; GTFS IDs via Transitland",
+            "license": "ODbL/OSM; see notes",
+            "url": "",
+            "raw": {
+              "gtfs_stop_id": "3633",
+              "source": "Moovit + Wikipedia"
+            }
+          },
+          "website": "https://www.calgarytransit.com/",
+          "operator": "Calgary Transit",
+          "network": "CTrain",
+          "distance": 0,
+          "place_id": "b5fa7e9f1910415c9ac63f284688adf8"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -114.13667,
+            51.03889
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "name": "Central LRT Station (stop position)",
+          "ref": "6501293449",
+          "country": "Canada",
+          "country_code": "ca",
+          "state": "Alberta",
+          "city": "Edmonton",
+          "postcode": "",
+          "district": "",
+          "neighbourhood": "Downtown",
+          "suburb": "",
+          "street": "Jasper Ave NW (100–101 St)",
+          "iso3166_2": "CA-AB",
+          "lon": -113.49197,
+          "lat": 53.54107,
+          "state_code": "AB",
+          "formatted": "Central LRT Station (stop position), Jasper Ave NW (100–101 St), Edmonton, AB, Canada",
+          "address_line1": "Central LRT Station (stop position)",
+          "address_line2": "Jasper Ave NW (100–101 St), Edmonton, AB, Canada",
+          "categories": [
+            "public_transport",
+            "public_transport.rail"
+          ],
+          "details": [],
+          "datasource": {
+            "sourcename": "osm/gtfs",
+            "attribution": "© OpenStreetMap contributors; GTFS IDs via Transitland",
+            "license": "ODbL/OSM; see notes",
+            "url": "",
+            "raw": {
+              "osm_id": "6501293449",
+              "source": "citylines.co (OSM)"
+            }
+          },
+          "website": "https://www.edmonton.ca/ets",
+          "operator": "Edmonton Transit Service",
+          "network": "Edmonton LRT",
+          "distance": 0,
+          "place_id": "c0622df1870b45a3832497dc23904230"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -113.49197,
+            53.54107
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "name": "Corona LRT Station (stop position)",
+          "ref": "6501293447",
+          "country": "Canada",
+          "country_code": "ca",
+          "state": "Alberta",
+          "city": "Edmonton",
+          "postcode": "",
+          "district": "",
+          "neighbourhood": "Oliver",
+          "suburb": "",
+          "street": "Jasper Ave NW (107–108 St)",
+          "iso3166_2": "CA-AB",
+          "lon": -113.50454,
+          "lat": 53.54085,
+          "state_code": "AB",
+          "formatted": "Corona LRT Station (stop position), Jasper Ave NW (107–108 St), Edmonton, AB, Canada",
+          "address_line1": "Corona LRT Station (stop position)",
+          "address_line2": "Jasper Ave NW (107–108 St), Edmonton, AB, Canada",
+          "categories": [
+            "public_transport",
+            "public_transport.rail"
+          ],
+          "details": [],
+          "datasource": {
+            "sourcename": "osm/gtfs",
+            "attribution": "© OpenStreetMap contributors; GTFS IDs via Transitland",
+            "license": "ODbL/OSM; see notes",
+            "url": "",
+            "raw": {
+              "osm_id": "6501293447",
+              "source": "citylines.co (OSM)"
+            }
+          },
+          "website": "https://www.edmonton.ca/ets",
+          "operator": "Edmonton Transit Service",
+          "network": "Edmonton LRT",
+          "distance": 0,
+          "place_id": "297fa153dfab4508bb53d01f411a138b"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -113.50454,
+            53.54085
+          ]
+        }
+      }
+    ]
+  }
+}

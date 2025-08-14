@@ -382,3 +382,229 @@ The API returns standard HTTP status codes:
 - 400: Bad Request
 - 404: Not Found
 - 500: Server Error 
+
+## Service Search API
+
+The Service Search API allows you to filter all types of services with optional parameters. **No input is required** - all parameters are filters that can be combined as needed.
+
+### Supported Service Types
+- **Transport Centers**: Bus stops, train stations, subway stations
+- **Commercial Centers**: Shopping malls, plazas, retail centers
+- **Education Centers**: Schools, universities, libraries
+- **Leisure Centers**: Parks, sports centers, playgrounds
+- **Healthcare Centers**: Hospitals, clinics, pharmacies
+
+### Filtering Options
+
+#### 1. No Filters - Get All Services
+```
+GET /listing/services/
+```
+Returns all services in the database without any filtering.
+
+#### 2. Service Type Filtering
+Filter services by specific type or category:
+```
+GET /listing/services/?service_type=hospital
+GET /listing/services/?service_type=bus
+GET /listing/services/?service_type=school
+GET /listing/services/?service_type=shopping
+```
+
+#### 3. Location-Based Filtering
+Filter by neighborhood, street, city, state, or zip code:
+```
+GET /listing/services/?neighborhood=Downtown
+GET /listing/services/?street_name=Main Street
+GET /listing/services/?city=Toronto
+GET /listing/services/?state=ON
+GET /listing/services/?zip_code=12345
+```
+
+#### 4. Coordinate-Based Filtering
+Filter services within a radius of specific coordinates:
+```
+GET /listing/services/?latitude=43.6532&longitude=-79.3832&radius_km=5
+GET /listing/services/?latitude=43.6532&longitude=-79.3832&max_distance=2
+```
+
+#### 5. Combined Filtering
+Combine multiple filters for precise results:
+```
+GET /listing/services/?neighborhood=Downtown&service_type=hospital
+GET /listing/services/?city=Toronto&state=ON&service_type=school
+GET /listing/services/?latitude=43.6532&longitude=-79.3832&service_type=shopping&max_distance=3
+```
+
+### Query Parameters
+
+| Parameter | Type | Required | Description | Default |
+|-----------|------|----------|-------------|---------|
+| `neighborhood` | string | No | Filter by neighborhood name | - |
+| `street_name` | string | No | Filter by street name | - |
+| `latitude` | float | No | Latitude coordinate for radius search | - |
+| `longitude` | float | No | Longitude coordinate for radius search | - |
+| `radius_km` | float | No | Search radius in kilometers | 5.0 |
+| `service_type` | string | No | Filter by service type/category | - |
+| `max_distance` | float | No | Maximum distance filter (km) | - |
+| `city` | string | No | Filter by city name | - |
+| `state` | string | No | Filter by state/province | - |
+| `zip_code` | string | No | Filter by postal code | - |
+
+**Note**: All parameters are optional. If no parameters are provided, all services are returned.
+
+### Filtering Examples
+
+#### Get all services (no filters)
+```
+GET /listing/services/
+```
+
+#### Filter by service type only
+```
+GET /listing/services/?service_type=hospital
+```
+
+#### Filter by location only
+```
+GET /listing/services/?neighborhood=Downtown
+GET /listing/services/?city=Toronto&state=ON
+```
+
+#### Filter by coordinates only
+```
+GET /listing/services/?latitude=43.6532&longitude=-79.3832&radius_km=3
+```
+
+#### Combined filters
+```
+GET /listing/services/?neighborhood=Downtown&service_type=hospital&city=Toronto
+GET /listing/services/?latitude=43.6532&longitude=-79.3832&service_type=bus&max_distance=2
+GET /listing/services/?city=Toronto&service_type=school&state=ON
+```
+
+### Response Format
+
+```json
+{
+  "summary": {
+    "total_services": 25,
+    "transport_centers_count": 8,
+    "commercial_centers_count": 6,
+    "education_centers_count": 4,
+    "leisure_centers_count": 4,
+    "healthcare_centers_count": 3,
+    "filters_applied": {
+      "neighborhood": "Downtown",
+      "street_name": "",
+      "latitude": "43.6532",
+      "longitude": "-79.3832",
+      "radius_km": 5.0,
+      "service_type": "hospital",
+      "max_distance": "2",
+      "city": "Toronto",
+      "state": "ON",
+      "zip_code": ""
+    }
+  },
+  "services": {
+    "transport_centers": [...],
+    "commercial_centers": [...],
+    "education_centers": [...],
+    "leisure_centers": [...],
+    "healthcare_centers": [...]
+  }
+}
+```
+
+### Service Data Fields
+
+#### Transport Centers
+- Basic info: name, transport_type, stop_ref, place_id, website
+- Categories, operator, network, route references
+- Amenities: bench, shelter, lighting, bin, tactile paving, departures board
+- Address and coordinates
+
+#### Commercial Centers
+- Basic info: name, commercial_type, center_type, place_id, website
+- Categories, opening hours, contact information
+- Brand and operator details
+- Address and coordinates
+
+#### Education Centers
+- Basic info: name, education_type, institution_level, place_id, website
+- Categories, operator, facilities
+- Academic focus, student capacity, year established
+- Contact information and opening hours
+- Address and coordinates
+
+#### Leisure Centers
+- Basic info: name, leisure_type, facility_category, place_id, website
+- Categories, operator, facilities, activities
+- Age groups, accessibility features
+- Contact information, opening hours, seasonal availability
+- Physical characteristics (size, parking, restrooms, lighting)
+- Address and coordinates
+
+#### Healthcare Centers
+- Basic info: name, healthcare_type, facility_category, place_id, website
+- Categories, operator, facilities, services, specialties
+- Insurance accepted, contact information, opening hours
+- Emergency services, appointment requirements
+- Staff counts and patient capacity
+- Accreditation and licensing
+- Physical amenities (parking, restrooms, wheelchair access, ambulance access)
+- Address and coordinates
+
+### Error Responses
+
+#### 400 Bad Request
+```json
+{
+  "error": "Please provide either neighborhood, street_name, or both latitude and longitude"
+}
+```
+
+#### 400 Bad Request (Invalid Coordinates)
+```json
+{
+  "error": "Invalid latitude or longitude values"
+}
+```
+
+### Usage Examples
+
+#### Find all services in Downtown area
+```bash
+curl "http://localhost:8000/listing/services/?neighborhood=Downtown"
+```
+
+#### Find services within 2km of specific coordinates
+```bash
+curl "http://localhost:8000/listing/services/?latitude=43.6532&longitude=-79.3832&radius_km=2"
+```
+
+#### Find services on Main Street
+```bash
+curl "http://localhost:8000/listing/services/?street_name=Main Street"
+```
+
+#### Find services in Downtown area within 3km radius
+```bash
+curl "http://localhost:8000/listing/services/?neighborhood=Downtown&latitude=43.6532&longitude=-79.3832&radius_km=3"
+```
+
+### Performance Notes
+
+- The API uses efficient database queries with `select_related` for optimal performance
+- Coordinate-based searches use the Haversine formula for accurate distance calculations
+- Results are deduplicated when using combined search methods
+- Default radius is 5km but can be customized up to reasonable limits
+
+### Rate Limiting
+
+Currently, no rate limiting is implemented. Consider implementing rate limiting for production use.
+
+### Authentication
+
+Currently, no authentication is required. Consider implementing authentication for production use. 
