@@ -1,1 +1,0 @@
- C:\\pedram\ folder\\projects\\startup\\SmartHome\\frontend\\smart_home_app\\build\\web\\manifest.json:  C:\\pedram\ folder\\projects\\startup\\SmartHome\\frontend\\smart_home_app\\web\\index.html C:\\pedram\ folder\\projects\\startup\\SmartHome\\frontend\\smart_home_app\\web\\manifest.json
