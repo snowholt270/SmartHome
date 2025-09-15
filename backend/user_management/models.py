@@ -8,6 +8,9 @@ class User(AbstractUser):
     Custom User model extending Django's AbstractUser
     Contains basic user information for authentication
     """
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['username', 'first_name', 'last_name']
+    
     USER_TYPE_CHOICES = [
         ('buyer', 'Buyer'),
         ('seller', 'Seller'),
