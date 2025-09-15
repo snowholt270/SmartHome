@@ -1,0 +1,483 @@
+import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
+import '../services/theme_service.dart';
+import '../pages/login_page.dart';
+import '../pages/profile_page.dart';
+
+/// ChatGPT-style layout template for all pages in the application
+/// This class provides a consistent three-section layout structure
+/// 
+/// Features:
+/// - Top header bar (narrow)
+/// - Left sidebar (1/5 screen width - hidden on mobile, visible on web)
+/// - Main content area
+/// - Bottom footer bar with links and information
+/// - Responsive design for all platforms
+class PageTemplate extends StatefulWidget {
+  /// The main content widget to display in the center area
+  final Widget content;
+  
+  /// Optional header widget (defaults to AppHeader)
+  final Widget? header;
+  
+  /// Optional footer widget (defaults to AppFooter)
+  final Widget? footer;
+  
+  /// Optional sidebar widget (defaults to AppSidebar)
+  final Widget? sidebar;
+  
+  /// Background color for the page
+  final Color? backgroundColor;
+  
+  /// Padding around the content
+  final EdgeInsetsGeometry? padding;
+
+  const PageTemplate({
+    super.key,
+    required this.content,
+    this.header,
+    this.footer,
+    this.sidebar,
+    this.backgroundColor,
+    this.padding,
+  });
+
+  @override
+  State<PageTemplate> createState() => _PageTemplateState();
+}
+
+class _PageTemplateState extends State<PageTemplate> {
+  bool _isSidebarOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isMobile = screenWidth < 768;
+    final sidebarWidth = screenWidth * 0.2;
+    final mobilesidebarWidth = screenWidth * 0.8; // 1/5 of screen width
+
+    return Scaffold(
+      backgroundColor: widget.backgroundColor ?? Theme.of(context).scaffoldBackgroundColor,
+      body: Column(
+        children: [
+          // Top Header Bar (narrow)
+          SizedBox(
+            width: double.infinity,
+            height: 60,
+            child: widget.header ?? AppHeader(
+              title: 'Smart Home Template',
+              onMenuPressed: isMobile ? () => setState(() => _isSidebarOpen = !_isSidebarOpen) : null,
+            ),
+          ),
+          
+          // Main Content Area with Sidebar
+          Expanded(
+            child: Stack(
+              children: [
+                // Main Content Area
+                Row(
+                  children: [
+                    // Left Sidebar (Web only)
+                    if (!isMobile)
+                      SizedBox(
+                        width: sidebarWidth,
+                        child: widget.sidebar ?? const AppSidebar(),
+                      ),
+                    
+                    // Main Content Area
+                    Expanded(
+                      child: Container(
+                        padding: widget.padding ?? const EdgeInsets.all(16.0),
+                        child: widget.content,
+                      ),
+                    ),
+                  ],
+                ),
+                
+                // Mobile Sidebar Overlay
+                if (isMobile && _isSidebarOpen)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: mobilesidebarWidth,
+                    child: Container(
+                      color: Colors.white,
+                      child: widget.sidebar ?? const AppSidebar(),
+                    ),
+                  ),
+                
+                // Mobile Overlay Background
+                if (isMobile && _isSidebarOpen)
+                  Positioned.fill(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _isSidebarOpen = false),
+                      child: Container(
+                        color: Colors.black.withOpacity(0.5),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          
+          // Bottom Footer Bar
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: widget.footer ?? const AppFooter(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Default header widget for pages
+/// Contains navigation and branding elements
+class AppHeader extends StatelessWidget {
+  /// Title text for the header
+  final String? title;
+  
+  /// Optional leading widget (back button, menu, etc.)
+  final Widget? leading;
+  
+  /// Optional actions widget (search, settings, etc.)
+  final Widget? actions;
+  
+  /// Callback for menu button press (for mobile)
+  final VoidCallback? onMenuPressed;
+
+  const AppHeader({
+    super.key,
+    this.title,
+    this.leading,
+    this.actions,
+    this.onMenuPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: Theme.of(context).dividerColor,
+            width: 1,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).shadowColor.withOpacity(0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Leading widget or menu button
+              if (leading != null)
+                leading!
+              else
+                IconButton(
+                  onPressed: onMenuPressed ?? () {},
+                  icon: Icon(
+                    Icons.menu, 
+                    color: Theme.of(context).iconTheme.color,
+                  ),
+                ),
+              
+              // Title
+              if (title != null)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      title!,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              
+              // Actions
+              if (actions != null) 
+                actions!
+              else
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Theme Toggle Button
+                    AnimatedBuilder(
+                      animation: ThemeService.instance,
+                      builder: (context, child) {
+                        return IconButton(
+                          onPressed: () => ThemeService.instance.toggleTheme(),
+                          icon: Icon(
+                            ThemeService.instance.isDarkMode 
+                                ? Icons.light_mode_outlined 
+                                : Icons.dark_mode_outlined,
+                            color: Theme.of(context).iconTheme.color,
+                          ),
+                          tooltip: ThemeService.instance.isDarkMode 
+                              ? 'Switch to Light Mode' 
+                              : 'Switch to Dark Mode',
+                        );
+                      },
+                    ),
+                    IconButton(
+                      onPressed: () {},
+                      icon: Icon(
+                        Icons.notifications_outlined,
+                        color: Theme.of(context).iconTheme.color,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => _handleAccountButton(context),
+                      icon: Icon(
+                        Icons.account_circle_outlined,
+                        color: Theme.of(context).iconTheme.color,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Handle account button press - navigate to login or profile
+  void _handleAccountButton(BuildContext context) {
+    if (AuthService.instance.isLoggedIn) {
+      // User is logged in, navigate to profile page
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => const ProfilePage(),
+        ),
+      );
+    } else {
+      // User is not logged in, navigate to login page
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => const LoginPage(),
+        ),
+      );
+    }
+  }
+}
+
+/// Default footer widget for pages
+/// Contains links and information at the bottom
+class AppFooter extends StatelessWidget {
+  /// Footer content widget
+  final Widget? child;
+  
+  /// Footer height
+  final double? height;
+
+  const AppFooter({
+    super.key,
+    this.child,
+    this.height,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height ?? 50.0,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(
+          top: BorderSide(
+            color: Theme.of(context).dividerColor,
+            width: 1.0,
+          ),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // Left side - Company info
+            Text(
+              '© 2024 Smart Home Template',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+              ),
+            ),
+            
+            // Right side - Links
+            Row(
+              children: [
+                _buildFooterLink(context, 'About Us', () {}),
+                const SizedBox(width: 16),
+                _buildFooterLink(context, 'Contact', () {}),
+                const SizedBox(width: 16),
+                _buildFooterLink(context, 'Website', () {}),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFooterLink(BuildContext context, String text, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+          decoration: TextDecoration.underline,
+        ),
+      ),
+    );
+  }
+}
+
+/// Default sidebar widget for pages
+/// Contains navigation menu and options
+class AppSidebar extends StatelessWidget {
+  /// Sidebar content widget
+  final Widget? child;
+  
+  /// Background color
+  final Color? backgroundColor;
+
+  const AppSidebar({
+    super.key,
+    this.child,
+    this.backgroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: backgroundColor ?? Theme.of(context).colorScheme.surface,
+        border: Border(
+          right: BorderSide(
+            color: Theme.of(context).dividerColor,
+            width: 1.0,
+          ),
+        ),
+      ),
+      child: child ?? _buildDefaultSidebar(context),
+    );
+  }
+
+  Widget _buildDefaultSidebar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Logo/Title
+          Padding(
+            padding: const EdgeInsets.only(bottom: 24.0),
+            child: Text(
+              'Smart Home',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).primaryColor,
+              ),
+            ),
+          ),
+          
+          // Navigation Items
+          _buildSidebarItem(context, Icons.home, 'Home', () {}),
+          _buildSidebarItem(context, Icons.dashboard, 'Dashboard', () {}),
+          _buildSidebarItem(context, Icons.settings, 'Settings', () {}),
+          _buildSidebarItem(context, Icons.help, 'Help', () {}),
+          
+          const Spacer(),
+          
+          // User Section
+          Container(
+            padding: const EdgeInsets.all(12.0),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceVariant,
+              borderRadius: BorderRadius.circular(8.0),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  child: Icon(
+                    Icons.person, 
+                    size: 20, 
+                    color: Theme.of(context).colorScheme.onPrimary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'User Name',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        'user@example.com',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.7),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSidebarItem(BuildContext context, IconData icon, String text, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8.0),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+          child: Row(
+            children: [
+              Icon(
+                icon, 
+                size: 20, 
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                text,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
