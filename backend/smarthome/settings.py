@@ -218,14 +218,16 @@ SOCIALACCOUNT_PROVIDERS = {
     }
 }
 
-# Email settings (configure these for production)
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'  # For development
-# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'  # For production
+
+# Sending email settings
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
+
 EMAIL_HOST_USER = 'pedram.pourmajidian@gmail.com'
-EMAIL_HOST_PASSWORD = '20 \nd Hrh'
+EMAIL_HOST_PASSWORD = 'hwqlpmwgiykdpiwj'
+
 DEFAULT_FROM_EMAIL = 'pedram.pourmajidian@gmail.com'
 
 # CORS settings
