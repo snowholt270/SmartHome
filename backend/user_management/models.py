@@ -8,6 +8,9 @@ class User(AbstractUser):
     Custom User model extending Django's AbstractUser
     Contains basic user information for authentication
     """
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['username', 'first_name', 'last_name']
+    
     USER_TYPE_CHOICES = [
         ('buyer', 'Buyer'),
         ('seller', 'Seller'),
@@ -26,7 +29,7 @@ class User(AbstractUser):
     )
     
     # Account status
-    is_email_verified = models.BooleanField(default=False, verbose_name='Email Verified')
+    is_email_verified = models.BooleanField(default=True, verbose_name='Email Verified')
     is_phone_verified = models.BooleanField(default=False, verbose_name='Phone Verified')
     is_2fa_enabled = models.BooleanField(default=False, verbose_name='2FA Enabled')
     
@@ -124,7 +127,7 @@ class UserProfile(models.Model):
     )
     notification_preferences = models.JSONField(
         default=dict,
-        verbose_name='Notification Preferences'
+        verbose_name='Notification Preferences',null=True,blank=True
     )
     
     # Profile Image

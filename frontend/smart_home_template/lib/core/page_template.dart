@@ -380,33 +380,77 @@ class AppSidebar extends StatelessWidget {
   }
 
   Widget _buildDefaultSidebar(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Logo/Title
-          Padding(
-            padding: const EdgeInsets.only(bottom: 24.0),
-            child: Text(
-              'Smart Home',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).primaryColor,
+    return Column(
+      children: [
+        // Fixed header
+        Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Logo/Title
+              Padding(
+                padding: const EdgeInsets.only(bottom: 24.0),
+                child: Text(
+                  'Smart Home',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).primaryColor,
+                  ),
+                ),
               ),
+              
+              // Navigation Items
+              _buildSidebarItem(context, Icons.home, 'Home', () {}),
+              _buildSidebarItem(context, Icons.dashboard, 'Dashboard', () {}),
+              _buildSidebarItem(context, Icons.settings, 'Settings', () {}),
+              _buildSidebarItem(context, Icons.help, 'Help', () {}),
+              
+              const SizedBox(height: 24),
+              
+              // Property Buying Process Section
+              Text(
+                'Property Buying Process',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        ),
+        
+        // Scrollable content
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 10 Property Buying Process Steps (Display Only)
+                _buildDisabledSidebarItem(context, Icons.account_balance_wallet_outlined, 'Set Your Budget & Get Pre-approval', 'Step 1'),
+                _buildDisabledSidebarItem(context, Icons.checklist_outlined, 'Define Your Needs', 'Step 2'),
+                _buildDisabledSidebarItem(context, Icons.search_outlined, 'Search for Properties', 'Step 3'),
+                _buildDisabledSidebarItem(context, Icons.favorite_outline, 'Choose the Right Property', 'Step 4'),
+                _buildDisabledSidebarItem(context, Icons.calendar_today_outlined, 'Schedule Viewings', 'Step 5'),
+                _buildDisabledSidebarItem(context, Icons.handshake_outlined, 'Make an Offer', 'Step 6'),
+                _buildDisabledSidebarItem(context, Icons.verified_outlined, 'Choose the Right', 'Step 7'),
+                _buildDisabledSidebarItem(context, Icons.home_work_outlined, 'Inspection & Appraisal', 'Step 8'),
+                _buildDisabledSidebarItem(context, Icons.assessment_outlined, 'Review Statistical Reports', 'Step 9'),
+                _buildDisabledSidebarItem(context, Icons.description_outlined, 'Finalize the Contract', 'Step 10'),
+                _buildDisabledSidebarItem(context, Icons.home_outlined, 'Closing & Move-in', 'Step 11'),
+                
+                const SizedBox(height: 24),
+              ],
             ),
           ),
-          
-          // Navigation Items
-          _buildSidebarItem(context, Icons.home, 'Home', () {}),
-          _buildSidebarItem(context, Icons.dashboard, 'Dashboard', () {}),
-          _buildSidebarItem(context, Icons.settings, 'Settings', () {}),
-          _buildSidebarItem(context, Icons.help, 'Help', () {}),
-          
-          const Spacer(),
-          
-          // User Section
-          Container(
+        ),
+        
+        // Fixed footer
+        Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Container(
             padding: const EdgeInsets.all(12.0),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceVariant,
@@ -447,8 +491,8 @@ class AppSidebar extends StatelessWidget {
               ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -472,6 +516,102 @@ class AppSidebar extends StatelessWidget {
                 text,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Build a disabled sidebar item that shows as coming soon
+  Widget _buildDisabledSidebarItem(BuildContext context, IconData icon, String text, String status) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8.0),
+          color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.2),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outline.withOpacity(0.1),
+            width: 1.0,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
+          child: Row(
+            children: [
+              // Step number and icon
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(16.0),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                    width: 1.0,
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    status.split(' ')[1], // Extract step number
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Icon
+              Container(
+                padding: const EdgeInsets.all(6.0),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(6.0),
+                ),
+                child: Icon(
+                  icon, 
+                  size: 18, 
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Text content
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      text,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      status,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Status indicator
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(4.0),
                 ),
               ),
             ],

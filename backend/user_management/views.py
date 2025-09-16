@@ -52,6 +52,13 @@ class UserRegistrationView(generics.CreateAPIView):
     permission_classes = [permissions.AllowAny]
     
     def create(self, request, *args, **kwargs):
+        # Check if user already exists with this email
+        email = request.data.get('email')
+        if email and User.objects.filter(email=email).exists():
+            return Response({
+                'message': 'User with this email already exists'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         

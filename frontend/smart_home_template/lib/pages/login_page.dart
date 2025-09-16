@@ -26,6 +26,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   String _selectedUserType = 'buyer';
   bool _isLoading = false;
   bool _rememberMe = false;
+  DateTime? _lastSubmitTime;
 
   @override
   void initState() {
@@ -111,11 +112,12 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   }
 
   Widget _buildLoginForm() {
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return SingleChildScrollView(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           // Email Field
           TextFormField(
             controller: _emailController,
@@ -203,17 +205,19 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
               ),
             ],
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildRegisterForm() {
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return SingleChildScrollView(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           // First Name and Last Name
           Row(
             children: [
@@ -346,7 +350,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
               });
             },
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
 
           // Register Button
           AppButton(
@@ -355,71 +359,101 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             onPressed: _isLoading ? null : _handleRegister,
             isLoading: _isLoading,
           ),
-        ],
+          
+          ],
+        ),
       ),
     );
   }
 
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
+    
+    // Prevent multiple submissions
+    if (_isLoading) return;
+    
+    // Debounce: prevent rapid duplicate submissions
+    final now = DateTime.now();
+    if (_lastSubmitTime != null && now.difference(_lastSubmitTime!).inSeconds < 2) {
+      return;
+    }
+    _lastSubmitTime = now;
 
     setState(() {
       _isLoading = true;
     });
 
-    final result = await AuthService.instance.login(
-      email: _emailController.text,
-      password: _passwordController.text,
-      rememberMe: _rememberMe,
-    );
+    try {
+      final result = await AuthService.instance.login(
+        email: _emailController.text,
+        password: _passwordController.text,
+        rememberMe: _rememberMe,
+      );
 
-    setState(() {
-      _isLoading = false;
-    });
-
-    if (result.success) {
-      if (result.requiresEmailVerification) {
-        _showSnackBar('Please check your email for verification');
+      if (result.success) {
+        if (result.requiresEmailVerification) {
+          _showSnackBar('Please check your email for verification');
+        } else {
+          _showSnackBar('Login successful!');
+          Navigator.of(context).pop();
+        }
       } else {
-        _showSnackBar('Login successful!');
-        Navigator.of(context).pop();
+        _showSnackBar(result.error ?? 'Login failed');
       }
-    } else {
-      _showSnackBar(result.error ?? 'Login failed');
+    } catch (e) {
+      _showSnackBar('An error occurred: ${e.toString()}');
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
+    
+    // Prevent multiple submissions
+    if (_isLoading) return;
+    
+    // Debounce: prevent rapid duplicate submissions
+    final now = DateTime.now();
+    if (_lastSubmitTime != null && now.difference(_lastSubmitTime!).inSeconds < 2) {
+      return;
+    }
+    _lastSubmitTime = now;
 
     setState(() {
       _isLoading = true;
     });
 
-    final result = await AuthService.instance.register(
-      username: _usernameController.text,
-      email: _emailController.text,
-      firstName: _firstNameController.text,
-      lastName: _lastNameController.text,
-      userType: _selectedUserType,
-      password: _passwordController.text,
-      passwordConfirm: _confirmPasswordController.text,
-    );
+    try {
+      final result = await AuthService.instance.register(
+        username: _usernameController.text,
+        email: _emailController.text,
+        firstName: _firstNameController.text,
+        lastName: _lastNameController.text,
+        userType: _selectedUserType,
+        password: _passwordController.text,
+        passwordConfirm: _confirmPasswordController.text,
+      );
 
-    setState(() {
-      _isLoading = false;
-    });
-
-    if (result.success) {
-      if (result.requiresEmailVerification) {
-        _showSnackBar('Registration successful! Please check your email for verification.');
-        _tabController.animateTo(0); // Switch to login tab
+      if (result.success) {
+        if (result.requiresEmailVerification) {
+          _showSnackBar('Registration successful! Please check your email for verification.');
+          _tabController.animateTo(0); // Switch to login tab
+        } else {
+          _showSnackBar('Registration successful!');
+          Navigator.of(context).pop();
+        }
       } else {
-        _showSnackBar('Registration successful!');
-        Navigator.of(context).pop();
+        _showSnackBar(result.error ?? 'Registration failed');
       }
-    } else {
-      _showSnackBar(result.error ?? 'Registration failed');
+    } catch (e) {
+      _showSnackBar('An error occurred: ${e.toString()}');
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
