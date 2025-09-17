@@ -1,0 +1,16 @@
+# Django User Management Requirements
+# Core Django packages
+Django>=5.2.0
+djangorestframework>=3.14.0
+django-filter>=23.0.0
+
+# Authentication packages
+# django-allauth>=0.57.0  # For social authentication (Google, Apple)
+pyotp>=2.9.0           # For 2FA
+qrcode[pil]>=8.2       # For QR code generation in 2FA
+
+# Email packages
+Pillow>=10.0.0         # For image handling
+
+# Development packages
+python-decouple>=3.8   # For environment variables

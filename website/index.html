@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartHome Realtor - Your Trusted Real Estate Partner</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <h2>SmartHome Realtor</h2>
+            </div>
+            <div class="nav-menu">
+                <a href="#home" class="nav-link active" data-section="home">Home</a>
+                <a href="#about" class="nav-link" data-section="about">About Us</a>
+                <a href="#app" class="nav-link" data-section="app">Our App</a>
+                <a href="#download" class="nav-link" data-section="download">Download</a>
+            </div>
+            <div class="mobile-menu-toggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <div class="language-switcher">
+                <button class="lang-btn active" data-lang="en">EN</button>
+                <button class="lang-btn" data-lang="fr">FR</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section with Image Carousel -->
+    <section id="home" class="hero-section">
+        <div class="carousel-container">
+            <div class="carousel">
+                <div class="carousel-slide active">
+                    <img src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1973&q=80" alt="Modern Real Estate">
+                    <div class="carousel-overlay">
+                        <div class="carousel-content">
+                            <h1 class="carousel-title" data-en="Find Your Dream Home" data-fr="Trouvez Votre Maison de Rêve">Find Your Dream Home</h1>
+                            <p class="carousel-description" data-en="Advanced AI-powered real estate search" data-fr="Recherche immobilière avancée alimentée par l'IA">Advanced AI-powered real estate search</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-slide">
+                    <img src="https://images.unsplash.com/photo-1564013799919-ab600027ffc6?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80" alt="Smart Home Technology">
+                    <div class="carousel-overlay">
+                        <div class="carousel-content">
+                            <h1 class="carousel-title" data-en="Smart Home Solutions" data-fr="Solutions de Maison Intelligente">Smart Home Solutions</h1>
+                            <p class="carousel-description" data-en="Integrated smart home technology" data-fr="Technologie de maison intelligente intégrée">Integrated smart home technology</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-slide">
+                    <img src="https://images.unsplash.com/photo-1582407947304-fd86f028f716?ixlib=rb-4.0.3&auto=format&fit=crop&w=2096&q=80" alt="Real Estate Analytics">
+                    <div class="carousel-overlay">
+                        <div class="carousel-content">
+                            <h1 class="carousel-title" data-en="Market Analytics" data-fr="Analyses de Marché">Market Analytics</h1>
+                            <p class="carousel-description" data-en="Comprehensive market insights and trends" data-fr="Insights et tendances du marché complets">Comprehensive market insights and trends</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button class="carousel-btn prev" onclick="changeSlide(-1)">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="carousel-btn next" onclick="changeSlide(1)">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+            <div class="carousel-indicators">
+                <span class="indicator active" onclick="currentSlide(1)"></span>
+                <span class="indicator" onclick="currentSlide(2)"></span>
+                <span class="indicator" onclick="currentSlide(3)"></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- App Description Section -->
+    <section id="app" class="app-section">
+        <div class="container">
+            <div class="app-content">
+                <div class="app-text">
+                    <h2 data-en="About Our Application" data-fr="À Propos de Notre Application">About Our Application</h2>
+                    <p data-en="SmartHome software helps you choose your home with peace of mind and comfort" data-fr="Le logiciel SmartHome vous aide à choisir votre maison en toute tranquillité et confort">SmartHome software helps you choose your home with peace of mind and comfort</p>
+                </div>
+                <div class="app-image">
+                    <img src="https://images.unsplash.com/photo-1551650975-87deedd944c3?ixlib=rb-4.0.3&auto=format&fit=crop&w=1974&q=80" alt="App Interface">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Download Section -->
+    <section id="download" class="download-section">
+        <div class="container">
+            <div class="download-content">
+                <div class="download-image">
+                    <img src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80" alt="Download Apps">
+                </div>
+                <div class="download-info">
+                    <div class="download-text">
+                        <h2 data-en="Download Our App" data-fr="Téléchargez Notre Application">Download Our App</h2>
+                        <p data-en="Get started with SmartHome Realtor today and experience the future of real estate." data-fr="Commencez avec SmartHome Realtor aujourd'hui et découvrez l'avenir de l'immobilier.">Get started with SmartHome Realtor today and experience the future of real estate.</p>
+                    </div>
+                    <div class="download-links">
+                        <a href="#" class="download-btn web">
+                            <i class="fas fa-globe"></i>
+                            <div>
+                                <span data-en="Web Application" data-fr="Application Web">Web Application</span>
+                                <small data-en="Access from any browser" data-fr="Accès depuis n'importe quel navigateur">Access from any browser</small>
+                            </div>
+                        </a>
+                        <a href="#" class="download-btn android">
+                            <i class="fab fa-android"></i>
+                            <div>
+                                <span data-en="Android App" data-fr="Application Android">Android App</span>
+                                <small data-en="Download from Google Play" data-fr="Télécharger depuis Google Play">Download from Google Play</small>
+                            </div>
+                        </a>
+                        <a href="#" class="download-btn ios">
+                            <i class="fab fa-apple"></i>
+                            <div>
+                                <span data-en="iOS App" data-fr="Application iOS">iOS App</span>
+                                <small data-en="Download from App Store" data-fr="Télécharger depuis l'App Store">Download from App Store</small>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Us Section -->
+    <section id="about" class="about-section">
+        <div class="container">
+            <div class="about-content">
+                <div class="about-image">
+                    <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?ixlib=rb-4.0.3&auto=format&fit=crop&w=1987&q=80" alt="Our Team">
+                </div>
+                <div class="about-text">
+                    <h2 data-en="About Us" data-fr="À Propos de Nous">About Us</h2>
+                    <p data-en="We are a team of passionate real estate professionals and technology experts dedicated to revolutionizing the way people buy and sell properties. Our mission is to make real estate transactions more transparent, efficient, and accessible through cutting-edge technology." data-fr="Nous sommes une équipe de professionnels de l'immobilier passionnés et d'experts en technologie dédiés à révolutionner la façon dont les gens achètent et vendent des propriétés. Notre mission est de rendre les transactions immobilières plus transparentes, efficaces et accessibles grâce à une technologie de pointe.">We are a team of passionate real estate professionals and technology experts dedicated to revolutionizing the way people buy and sell properties. Our mission is to make real estate transactions more transparent, efficient, and accessible through cutting-edge technology.</p>
+                    <div class="stats">
+                        <div class="stat">
+                            <h3>1000+</h3>
+                            <span data-en="Properties Listed" data-fr="Propriétés Listées">Properties Listed</span>
+                        </div>
+                        <div class="stat">
+                            <h3>500+</h3>
+                            <span data-en="Happy Clients" data-fr="Clients Satisfaits">Happy Clients</span>
+                        </div>
+                        <div class="stat">
+                            <h3>50+</h3>
+                            <span data-en="Cities Covered" data-fr="Villes Couvertes">Cities Covered</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Back to Top Button -->
+    <button class="back-to-top" onclick="scrollToTop()">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>SmartHome Realtor</h3>
+                    <p data-en="Your trusted real estate partner" data-fr="Votre partenaire immobilier de confiance">Your trusted real estate partner</p>
+                </div>
+                <div class="footer-section">
+                    <h4 data-en="Quick Links" data-fr="Liens Rapides">Quick Links</h4>
+                    <ul>
+                        <li><a href="#home" data-en="Home" data-fr="Accueil">Home</a></li>
+                        <li><a href="#about" data-en="About" data-fr="À Propos">About</a></li>
+                        <li><a href="#app" data-en="App" data-fr="Application">App</a></li>
+                        <li><a href="#download" data-en="Download" data-fr="Télécharger">Download</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4 data-en="Contact" data-fr="Contact">Contact</h4>
+                    <p>info@smarthomerealtor.com</p>
+                    <p>+1 (555) 123-4567</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 SmartHome Realtor. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
