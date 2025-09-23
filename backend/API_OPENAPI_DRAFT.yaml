@@ -1,0 +1,801 @@
+openapi: 3.0.3
+info:
+  title: SmartHome API (Draft)
+  version: 0.1.0-draft
+  description: |
+    Draft OpenAPI specification for the SmartHome backend.
+    This file is **auto-generated draft** and requires manual validation and refinement.
+    - Do NOT publish as-is.
+    - Ensure models match database before stabilization.
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Health
+  - name: Auth
+  - name: Listings
+  - name: Services
+  - name: Users
+  - name: Platforms
+  - name: Preferences
+  - name: SearchHistory
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ListingId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    PlatformId:
+      name: pk
+      in: path
+      required: true
+      schema:
+        type: integer
+    SearchHistoryId:
+      name: pk
+      in: path
+      required: true
+      schema:
+        type: integer
+  schemas:
+    TokenPair:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserBasic"
+    UserBasic:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        email: { type: string, format: email }
+        first_name: { type: string }
+        last_name: { type: string }
+        role: { type: string }
+        is_verified: { type: boolean }
+    UserRegistrationRequest:
+      type: object
+      required:
+        [username, email, first_name, last_name, password, password_confirm]
+      properties:
+        username: { type: string }
+        email: { type: string, format: email }
+        first_name: { type: string }
+        last_name: { type: string }
+        password: { type: string, format: password }
+        password_confirm: { type: string, format: password }
+        tier: { type: string }
+        phone_number: { type: string, nullable: true }
+    LogoutRequest:
+      type: object
+      properties:
+        refresh: { type: string }
+    UserProfile:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        first_name: { type: string }
+        last_name: { type: string }
+        username: { type: string }
+        tier: { type: string }
+        phone_number: { type: string, nullable: true }
+        profile_picture: { type: string, nullable: true }
+        is_verified: { type: boolean }
+        verified_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+    UserPreferences:
+      type: object
+      properties:
+        search_preferences: { type: object, additionalProperties: true }
+        notification_preferences: { type: object, additionalProperties: true }
+    UserPlatform:
+      type: object
+      properties:
+        id: { type: integer }
+        user: { type: integer }
+        platform: { type: string }
+        telegram_chat_id: { type: string, nullable: true }
+        telegram_username: { type: string, nullable: true }
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time }
+    SearchHistory:
+      type: object
+      properties:
+        id: { type: integer }
+        search_query: { type: string }
+        results_count: { type: integer }
+        created_at: { type: string, format: date-time }
+    Address:
+      type: object
+      properties:
+        street_number: { type: string, nullable: true }
+        street_name: { type: string, nullable: true }
+        street_suffix: { type: string, nullable: true }
+        street_direction: { type: string, nullable: true }
+        unit_number: { type: string, nullable: true }
+        neighborhood: { type: string, nullable: true }
+        district: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        state: { type: string, nullable: true }
+        zip_code: { type: string, nullable: true }
+        country: { type: string, nullable: true }
+        area: { type: string, nullable: true }
+        major_intersection: { type: string, nullable: true }
+    MapData:
+      type: object
+      properties:
+        latitude: { type: number, format: float, nullable: true }
+        longitude: { type: number, format: float, nullable: true }
+        point: { type: string, nullable: true }
+        place_id: { type: string, nullable: true }
+    ListingSimple:
+      type: object
+      properties:
+        id: { type: integer }
+        mls_number: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        property_class: { type: string, nullable: true }
+        type: { type: string, nullable: true }
+        list_price: { type: number, nullable: true }
+        list_date: { type: string, format: date-time, nullable: true }
+        sold_price: { type: number, nullable: true }
+        sold_date: { type: string, format: date-time, nullable: true }
+        photo_count: { type: integer, nullable: true }
+        simple_days_on_market: { type: integer, nullable: true }
+        standard_status: { type: string, nullable: true }
+    Listing:
+      allOf:
+        - $ref: "#/components/schemas/ListingSimple"
+        - type: object
+          properties:
+            resource: { type: string, nullable: true }
+            last_status: { type: string, nullable: true }
+            original_price: { type: number, nullable: true }
+            assignment: { type: string, nullable: true }
+            occupancy: { type: string, nullable: true }
+            updated_on: { type: string, format: date-time, nullable: true }
+            coop_compensation: { type: string, nullable: true }
+            board_id: { type: string, nullable: true }
+            nearby_amenities: { type: string, nullable: true }
+            address: { $ref: "#/components/schemas/Address" }
+            map_data: { $ref: "#/components/schemas/MapData" }
+    Service:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        service_type: { type: string, nullable: true }
+        transport_type: { type: string, nullable: true }
+        commercial_type: { type: string, nullable: true }
+        center_type: { type: string, nullable: true }
+        education_type: { type: string, nullable: true }
+        institution_level: { type: string, nullable: true }
+        leisure_type: { type: string, nullable: true }
+        facility_category: { type: string, nullable: true }
+        healthcare_type: { type: string, nullable: true }
+        service_category: { type: string, nullable: true }
+        address: { $ref: "#/components/schemas/Address" }
+        coordinates: { $ref: "#/components/schemas/MapData" }
+        distance_km: { type: number, format: float, nullable: true }
+        place_id: { type: string, nullable: true }
+        website: { type: string, nullable: true }
+        categories: { type: string, nullable: true }
+        operator: { type: string, nullable: true }
+    Pagination:
+      type: object
+      properties:
+        count: { type: integer }
+        next: { type: string, format: uri, nullable: true }
+        previous: { type: string, format: uri, nullable: true }
+        results:
+          type: array
+          items: {}
+
+paths:
+  /health/:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        "200":
+          description: API health status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  message: { type: string }
+                  timestamp: { type: string }
+                  services: { type: object }
+  /users/token/:
+    post:
+      tags: [Auth]
+      summary: Obtain JWT token pair
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string }
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Token pair
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenPair" }
+  /users/token/refresh/:
+    post:
+      tags: [Auth]
+      summary: Refresh JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh: { type: string }
+      responses:
+        "200":
+          description: New access token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access: { type: string }
+  /users/token/verify/:
+    post:
+      tags: [Auth]
+      summary: Verify JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token: { type: string }
+      responses:
+        "200": { description: Token valid }
+  /users/register/:
+    post:
+      tags: [Auth]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserRegistrationRequest" }
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenPair" }
+  /users/login/:
+    post:
+      tags: [Auth]
+      summary: Login (alias of token obtain)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string }
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          {
+            description: Token pair,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/TokenPair" } },
+              },
+          }
+  /users/logout/:
+    post:
+      tags: [Auth]
+      summary: Logout (blacklist refresh)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LogoutRequest" }
+      responses:
+        "200": { description: Logged out }
+  /users/profile/:
+    get:
+      tags: [Users]
+      summary: Get user profile
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          {
+            description: Profile,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/UserProfile" } },
+              },
+          }
+    put:
+      tags: [Users]
+      summary: Update user profile
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserProfile" }
+      responses:
+        "200": { description: Updated profile }
+    patch:
+      tags: [Users]
+      summary: Partially update user profile
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserProfile" }
+      responses:
+        "200": { description: Updated profile }
+  /users/dashboard/:
+    get:
+      tags: [Users]
+      summary: Get dashboard data
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Dashboard payload }
+  /users/platforms/:
+    get:
+      tags: [Platforms]
+      summary: List user platforms
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          {
+            description: List platforms,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      {
+                        type: array,
+                        items: { $ref: "#/components/schemas/UserPlatform" },
+                      },
+                  },
+              },
+          }
+    post:
+      tags: [Platforms]
+      summary: Create platform link
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserPlatform" }
+      responses:
+        "201": { description: Created }
+  /users/platforms/{pk}/:
+    get:
+      tags: [Platforms]
+      summary: Retrieve platform
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/PlatformId"
+      responses:
+        "200":
+          {
+            description: Platform,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/UserPlatform" } },
+              },
+          }
+    put:
+      tags: [Platforms]
+      summary: Update platform
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/PlatformId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserPlatform" }
+      responses:
+        "200": { description: Updated }
+    patch:
+      tags: [Platforms]
+      summary: Partial update platform
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/PlatformId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserPlatform" }
+      responses:
+        "200": { description: Updated }
+    delete:
+      tags: [Platforms]
+      summary: Delete platform
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/PlatformId"
+      responses:
+        "204": { description: Deleted }
+  /users/platforms/telegram/link/:
+    post:
+      tags: [Platforms]
+      summary: Link Telegram platform
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                telegram_chat_id: { type: string }
+                telegram_username: { type: string }
+      responses:
+        "200": { description: Telegram linked }
+  /users/preferences/:
+    get:
+      tags: [Preferences]
+      summary: Get user preferences
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          {
+            description: Preferences,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/UserPreferences" } },
+              },
+          }
+    put:
+      tags: [Preferences]
+      summary: Update preferences
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserPreferences" }
+      responses:
+        "200": { description: Updated }
+    patch:
+      tags: [Preferences]
+      summary: Partial update preferences
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserPreferences" }
+      responses:
+        "200": { description: Updated }
+  /users/search-history/:
+    get:
+      tags: [SearchHistory]
+      summary: List search history
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          {
+            description: Search history list,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      {
+                        type: array,
+                        items: { $ref: "#/components/schemas/SearchHistory" },
+                      },
+                  },
+              },
+          }
+    post:
+      tags: [SearchHistory]
+      summary: Create search entry
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SearchHistory" }
+      responses:
+        "201": { description: Created }
+  /users/search-history/{pk}/:
+    get:
+      tags: [SearchHistory]
+      summary: Retrieve search entry
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/SearchHistoryId"
+      responses:
+        "200":
+          {
+            description: Search history entry,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/SearchHistory" } },
+              },
+          }
+    delete:
+      tags: [SearchHistory]
+      summary: Delete search entry
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/SearchHistoryId"
+      responses:
+        "204": { description: Deleted }
+  /listing/listings/:
+    get:
+      tags: [Listings]
+      summary: List listings
+      parameters:
+        - in: query
+          name: detail
+          schema: { type: string, enum: [simple, detailed, full] }
+          description: Select serializer detail level
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: ordering
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Paginated listings
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Pagination"
+    post:
+      tags: [Listings]
+      summary: Create listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Listing" }
+      responses:
+        "201": { description: Created }
+  /listing/listings/{id}/:
+    get:
+      tags: [Listings]
+      summary: Retrieve listing
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          {
+            description: Listing,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/Listing" } },
+              },
+          }
+    put:
+      tags: [Listings]
+      summary: Update listing
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Listing" }
+      responses:
+        "200": { description: Updated }
+    patch:
+      tags: [Listings]
+      summary: Partial update listing
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Listing" }
+      responses:
+        "200": { description: Updated }
+    delete:
+      tags: [Listings]
+      summary: Delete listing
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "204": { description: Deleted }
+  /listing/listings/filter_summary/:
+    get:
+      tags: [Listings]
+      summary: Filter summary statistics
+      responses:
+        "200": { description: Summary metrics }
+  /listing/listings/nearby_search/:
+    get:
+      tags: [Listings]
+      summary: Nearby search
+      parameters:
+        - in: query
+          name: latitude
+          schema: { type: number, format: float }
+        - in: query
+          name: longitude
+          schema: { type: number, format: float }
+        - in: query
+          name: radius_km
+          schema: { type: number, format: float }
+      responses:
+        "200": { description: Nearby listings }
+  /listing/listings/price_range_search/:
+    get:
+      tags: [Listings]
+      summary: Price range search
+      parameters:
+        - in: query
+          name: min_price
+          schema: { type: number }
+        - in: query
+          name: max_price
+          schema: { type: number }
+      responses:
+        "200": { description: Listings in price range }
+  /listing/listings/address_search/:
+    get:
+      tags: [Listings]
+      summary: Address search
+      parameters:
+        - in: query
+          name: city
+          schema: { type: string }
+        - in: query
+          name: state
+          schema: { type: string }
+        - in: query
+          name: zip_code_prefix
+          schema: { type: string }
+        - in: query
+          name: neighborhood
+          schema: { type: string }
+        - in: query
+          name: area
+          schema: { type: string }
+        - in: query
+          name: country
+          schema: { type: string }
+      responses:
+        "200": { description: Filtered listings }
+  /listing/listings/property_details_search/:
+    get:
+      tags: [Listings]
+      summary: Property details search
+      parameters:
+        - in: query
+          name: property_type
+          schema: { type: string }
+        - in: query
+          name: min_bedrooms
+          schema: { type: integer }
+        - in: query
+          name: max_bedrooms
+          schema: { type: integer }
+        - in: query
+          name: min_bathrooms
+          schema: { type: integer }
+        - in: query
+          name: max_bathrooms
+          schema: { type: integer }
+        - in: query
+          name: min_sqft
+          schema: { type: integer }
+        - in: query
+          name: max_sqft
+          schema: { type: integer }
+        - in: query
+          name: year_built_from
+          schema: { type: integer }
+        - in: query
+          name: year_built_to
+          schema: { type: integer }
+        - in: query
+          name: style
+          schema: { type: string }
+        - in: query
+          name: has_pool
+          schema: { type: boolean }
+        - in: query
+          name: has_garage
+          schema: { type: boolean }
+      responses:
+        "200": { description: Filtered listings }
+  /listing/listings/search_examples/:
+    get:
+      tags: [Listings]
+      summary: Example queries
+      responses:
+        "200": { description: Examples }
+  /listing/services/:
+    get:
+      tags: [Services]
+      summary: Search services
+      parameters:
+        - in: query
+          name: neighborhood
+          schema: { type: string }
+        - in: query
+          name: street_name
+          schema: { type: string }
+        - in: query
+          name: latitude
+          schema: { type: number, format: float }
+        - in: query
+          name: longitude
+          schema: { type: number, format: float }
+        - in: query
+          name: radius_km
+          schema: { type: number, format: float }
+        - in: query
+          name: service_type
+          schema: { type: string }
+        - in: query
+          name: max_distance
+          schema: { type: number, format: float }
+        - in: query
+          name: city
+          schema: { type: string }
+        - in: query
+          name: state
+          schema: { type: string }
+        - in: query
+          name: zip_code
+          schema: { type: string }
+      responses:
+        "200": { description: Services search results }
