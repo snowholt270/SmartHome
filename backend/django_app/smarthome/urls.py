@@ -61,22 +61,34 @@ if _SPECTACULAR_AVAILABLE:
     # Core schema endpoint
     urlpatterns += [
         path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
-        # Swagger UI
+        # Modern API docs endpoint (best practice) ✨
+        path(
+            "api/docs/",
+            SpectacularSwaggerView.as_view(url_name="schema"),
+            name="api-docs",
+        ),
+        # Legacy Swagger UI endpoint (for backward compatibility)
         path(
             "api/schema/swagger-ui/",
-            SpectacularSwaggerView.as_view(url_name="schema"),
-            name="swagger-ui",
+            RedirectView.as_view(url="/api/docs/", permanent=False),
+            name="swagger-ui-redirect",
         ),
-        # Redoc UI
+        # ReDoc UI at modern endpoint
         path(
-            "api/schema/redoc/",
+            "api/redoc/",
             SpectacularRedocView.as_view(url_name="schema"),
             name="redoc",
         ),
-        # Friendly /docs redirect -> Swagger UI
+        # Legacy ReDoc endpoint (for backward compatibility)
+        path(
+            "api/schema/redoc/",
+            RedirectView.as_view(url="/api/redoc/", permanent=False),
+            name="redoc-redirect",
+        ),
+        # Friendly /docs redirect -> modern API docs
         path(
             "docs/",
-            RedirectView.as_view(url="/api/schema/swagger-ui/", permanent=False),
-            name="api-docs-redirect",
+            RedirectView.as_view(url="/api/docs/", permanent=False),
+            name="docs-redirect",
         ),
     ]
