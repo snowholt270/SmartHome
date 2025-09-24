@@ -17,8 +17,14 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
+from logmanagment.models import UserSearchHistory, SearchResponse
+from rest_framework import generics, permissions
+from rest_framework.exceptions import ValidationError
+from .permissions import IsInternalService, IsAIEngineService, IsSelfOrAdmin
+from user_management.models import User
+from internal_api.serializers.searchhistory import SearchHistorySerializer, SearchHistorySerializer
 
-from .permissions import IsInternalService, IsAIEngineService
+
 # from .models import InternalServiceToken, InternalAPICall, InternalRateLimit
 # from user_management.models import User
 # # from user_managements.models import UserProfile, UserPreferences, SearchHistory
@@ -573,3 +579,29 @@ class UserDataView(generics.RetrieveAPIView):
         .get(id=self.kwargs["user_id"])
     )
 
+
+class UserSearchHistoryView(generics.ListAPIView):
+    """
+    Endpoint /api/users/<user_id>/search-history/ (GET)
+    Retourne l'historique des recherches de l'utilisateur spécifié.
+    """
+    permission_classes = [ permissions.IsAuthenticated ]
+    serializer_class = UserSerializer  # Remplacez par le sérialiseur approprié pour l'historique des recherches
+
+    def get_queryset(self):
+        user_id = self.kwargs["user_id"]
+        return UserSearchHistory.objects.filter(user__id=user_id).order_by("-timestamp")
+    
+
+class SearchHistoryListCreateView(generics.ListCreateAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    
+    serializer_class = SearchHistorySerializer
+    def get_queryset(self):
+        user_id = self.kwargs["user_id"] 
+        return UserSearchHistory.objects.select_related("user").filter(user_id=user_id).order_by("-created_at")
+
+    def perform_create(self, serializer):
+       
+        serializer.save(user_id=self.kwargs["user_id"])

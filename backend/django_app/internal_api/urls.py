@@ -6,7 +6,8 @@ between the AI Engine and Django backend.
 """
 
 from django.urls import path, include
-from . import views
+from internal_api import views 
+from internal_api.views import SearchHistoryListCreateView
 
 app_name = "internal_api"
 
@@ -19,6 +20,13 @@ urlpatterns = [
     path("stats/", views.ServiceStatsView.as_view(), name="service_stats"),
     # User data endpoints for AI Engine
     path("users/<int:user_id>/", views.UserDataView.as_view(), name="user_data"),
+
+     path("search-histories/<int:user_id>/", 
+         SearchHistoryListCreateView.as_view(),
+         name="user-searchhistory-list-create"),
+
+
+
     # path("search-history/", views.SearchHistoryView.as_view(), name="search_history"),
     # Future endpoint groups can be added here
     # path('ai/', include('internal_api.ai_urls')),

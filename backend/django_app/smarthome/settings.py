@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "internal_api",  # Internal API for AI Engine communication
     "chat",  # User-facing chat API for AI interaction
     "drf_spectacular",  # API schema generation
+    "logmanagment"
 
 ]
 
