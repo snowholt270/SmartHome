@@ -350,3 +350,24 @@ class IsNotificationService(IsInternalServiceWithEndpoint):
         "POST /internal-api/notifications/send/",
         "GET /internal-api/notifications/health/",
     ]
+
+
+class IsSelfOrAdmin(BasePermission):
+    """
+    Autorise l'accès si l'utilisateur connecté est admin
+    ou si l'ID demandé correspond à lui-même.
+    """
+
+    def has_permission(self, request, view):
+        # Récupère l'user_id depuis URL kwargs ou query params ou body (POST)
+        user_id = (
+            getattr(view, "kwargs", {}).get("user_id")
+            or request.query_params.get("user_id")
+            or (request.data.get("user_id") if isinstance(getattr(request, "data", None), dict) else None)
+        )
+        if user_id is None:
+            # Pour GET liste, on exige user_id. Pour POST aussi.
+            return False
+        if not request.user.is_authenticated:
+            return False
+        return request.user.is_staff or str(request.user.pk) == str(user_id)

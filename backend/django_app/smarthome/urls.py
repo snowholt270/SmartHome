@@ -54,6 +54,7 @@ urlpatterns = [
     path("users/", include('user_management.urls')),  # Users app URLs
     path("internal-api/", include("internal_api.urls")),  # Internal API for AI Engine
     path("chat/", include("chat.urls")),  # User-facing Chat API
+    
 ]
 
 if _SPECTACULAR_AVAILABLE:
