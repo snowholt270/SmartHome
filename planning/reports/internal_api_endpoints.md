@@ -1,171 +1,129 @@
-# SmartHome Internal API Documentation
+# Internal API Endpoints Documentation
 
-**Generated Date**: September 23, 2025  
-**API Version**: 1.0  
-**Base URL**: `/internal-api/`  
-**Purpose**: Secure AI Engine ↔ Django Backend Communication
-
----
-
-## 📋 Overview
-
-The Internal API provides secure service-to-service communication endpoints specifically designed for the AI Engine to interact with the Django backend. These endpoints are protected by internal service tokens and include health monitoring, user data access, and system statistics.
-
----
+> **Internal API for AI Engine Communication**  
+> Base URL: `http://localhost:8000/internal-api/`  
+> Authentication: Internal Service Token  
+> Content-Type: `application/json`
 
 ## 🔐 Authentication
 
-All internal API endpoints require an internal service token in the request headers:
+All internal API endpoints require authentication using an internal service token. The token should be provided in the request headers:
+
+```http
+X-Internal-Token: your-internal-service-token
+# OR
+Authorization: Internal your-internal-service-token
 ```
-Authorization: Internal-Token <service_token>
-```
 
-**Service Token Configuration**:
-- **Development Token**: `dev-service-token-12345`
-- **Production**: Use environment variable `INTERNAL_API_SERVICE_TOKEN`
-
----
-
-## 🏥 Health & Monitoring Endpoints
+## 📊 Health & Monitoring Endpoints
 
 ### 1. Health Check
+**Endpoint:** `GET /internal-api/health/`  
+**Description:** Comprehensive health check for internal services  
+**Permissions:** IsInternalService  
 
-#### **GET** `/internal-api/health/`
-**Purpose**: Comprehensive health check for AI Engine monitoring  
-**Authentication**: Internal Service Token Required  
-
-**Response Schema** (200 OK):
+**Response Schema:**
 ```json
 {
   "status": "healthy",
-  "timestamp": "2025-09-23T10:30:00Z",
-  "service": "ai_engine",
-  "django_version": "4.2.x",
+  "timestamp": "2025-09-24T10:30:00Z",
+  "service": "ai-engine",
+  "django_version": "5.2",
   "database_status": "connected",
   "cache_status": "working",
   "memory_usage": {
-    "rss_mb": 256.5,
-    "vms_mb": 512.0,
+    "rss_mb": 128.5,
+    "vms_mb": 256.0,
     "percent": 12.3
   }
 }
 ```
 
-**Error Response** (500 Internal Server Error):
-```json
-{
-  "status": "unhealthy",
-  "timestamp": "2025-09-23T10:30:00Z",
-  "error": "Database connection failed"
-}
-```
+### 2. Ping
+**Endpoint:** `GET /internal-api/ping/`  
+**Description:** Simple connectivity test  
+**Permissions:** IsInternalService  
 
-**Health Check Components**:
-- **Database Connectivity**: Tests user model query
-- **Cache Status**: Redis/memcache availability test
-- **Memory Usage**: Process memory statistics (requires psutil)
-- **Django Version**: Framework version information
-
----
-
-### 2. Simple Connectivity Test
-
-#### **GET** `/internal-api/ping/`
-**Purpose**: Basic connectivity test for quick health checks  
-**Authentication**: Internal Service Token Required  
-
-**Response Schema** (200 OK):
+**Response Schema:**
 ```json
 {
   "message": "pong",
-  "timestamp": "2025-09-23T10:30:00Z",
-  "service": "ai_engine"
+  "timestamp": "2025-09-24T10:30:00Z",
+  "service": "ai-engine"
 }
 ```
 
----
-
 ### 3. Version Information
+**Endpoint:** `GET /internal-api/version/`  
+**Description:** Get API version information  
+**Permissions:** IsInternalService  
 
-#### **GET** `/internal-api/version/`
-**Purpose**: Get API and Django version information  
-**Authentication**: Internal Service Token Required  
-
-**Response Schema** (200 OK):
+**Response Schema:**
 ```json
 {
   "api_version": "1.0",
-  "django_version": "4.2.x",
-  "timestamp": "2025-09-23T10:30:00Z"
+  "django_version": "5.2",
+  "timestamp": "2025-09-24T10:30:00Z"
 }
 ```
 
----
-
 ### 4. Service Statistics
+**Endpoint:** `GET /internal-api/stats/`  
+**Description:** Get comprehensive service statistics and monitoring data  
+**Permissions:** IsInternalService  
 
-#### **GET** `/internal-api/stats/`
-**Purpose**: Comprehensive service usage statistics and metrics  
-**Authentication**: Internal Service Token Required  
-
-**Response Schema** (200 OK):
+**Response Schema:**
 ```json
 {
-  "timestamp": "2025-09-23T10:30:00Z",
-  "requesting_service": "ai_engine",
+  "timestamp": "2025-09-24T10:30:00Z",
+  "requesting_service": "ai-engine",
   "active_services": [
     {
-      "service_name": "ai_engine",
-      "service_type": "ai_engine",
-      "last_used": "2025-09-23T10:29:00Z",
-      "created_at": "2025-09-23T08:00:00Z"
+      "service_name": "ai-engine",
+      "service_type": "ai_processing",
+      "last_used": "2025-09-24T10:29:45Z",
+      "created_at": "2025-09-24T08:00:00Z"
     }
   ],
   "api_call_summary": {
-    "total_calls_last_hour": 45,
+    "total_calls_last_hour": 150,
     "status_breakdown": {
-      "success": 42,
-      "error": 2,
-      "unauthorized": 1
+      "200": 140,
+      "404": 5,
+      "500": 5
     },
     "average_duration_ms": 125.5,
     "period": "last_hour"
   },
   "rate_limit_status": [
     {
-      "service_name": "ai_engine",
-      "calls_this_minute": 3,
+      "service_name": "ai-engine",
+      "calls_this_minute": 10,
       "rate_limit": 100,
-      "total_calls": 1250,
+      "total_calls": 1500,
       "violations_count": 0,
-      "last_call": "2025-09-23T10:29:30Z"
+      "last_call": "2025-09-24T10:29:45Z"
     }
   ],
   "system_metrics": {
-    "active_users_count": 150,
-    "total_api_calls": 25000,
-    "active_services_count": 1
+    "active_users_count": 250,
+    "total_api_calls": 15000,
+    "active_services_count": 3
   }
 }
 ```
 
-**Statistics Include**:
-- **Active Services**: All registered internal services
-- **API Call Summary**: Hourly usage statistics
-- **Rate Limit Status**: Current usage vs limits
-- **System Metrics**: Overall system health indicators
+## 👤 User Data Endpoints
 
----
+### 5. Get User Data
+**Endpoint:** `GET /internal-api/users/<user_id>/`  
+**Description:** Retrieve comprehensive user data for AI processing  
+**Permissions:** IsAuthenticated  
 
-## 👤 User Data Access
+**URL Parameters:**
+- `user_id` (integer): The ID of the user to retrieve data for
 
-### 1. Get User Data
-
-#### **GET** `/internal-api/users/<user_id>/`
-**Purpose**: Retrieve user data for AI Engine processing  
-**Authentication**: AI Engine Service Token Required  
-
-**Response Schema** (200 OK):
+**Response Schema:**
 ```json
 {
   "id": 123,
@@ -177,225 +135,230 @@ Authorization: Internal-Token <service_token>
   "is_email_verified": true,
   "is_phone_verified": false,
   "is_2fa_enabled": false,
-  "last_login": "2025-09-23T10:30:00Z",
+  "last_login": "2025-09-24T09:00:00Z",
   "last_login_ip": "192.168.1.100",
   "created_at": "2025-09-01T12:00:00Z",
-  "updated_at": "2025-09-23T10:30:00Z",
+  "updated_at": "2025-09-24T09:00:00Z",
   "profile": {
     "phone_number": "+1234567890",
     "date_of_birth": "1990-01-01",
     "gender": "male",
     "address": "123 Main St",
-    "city": "Anytown",
-    "state": "State",
-    "country": "Country",
-    "postal_code": "12345",
+    "city": "Toronto",
+    "state": "Ontario",
+    "country": "Canada",
+    "postal_code": "M5V 3A8",
     "license_number": null,
     "company_name": null,
     "years_of_experience": null,
     "preferred_language": "en",
-    "notification_preferences": {}
+    "notification_preferences": {
+      "email_notifications": true,
+      "sms_notifications": false,
+      "push_notifications": true
+    }
   }
 }
 ```
 
-**Error Responses**:
+**Error Responses:**
 - `404 Not Found`: User not found
-- `404 Not Found`: User profile not found
+- `403 Forbidden`: Insufficient permissions
 
-**Performance Features**:
-- **Optimized Queries**: Uses `select_related("profile")` for efficiency
-- **Field Selection**: Only fetches required fields with `.only()`
-- **Single Query**: User and profile data retrieved in one database hit
+## 🔍 Search History Endpoints
 
----
+### 6. List/Create User Search History
+**Endpoint:** `GET/POST /internal-api/search-histories/<user_id>/`  
+**Description:** Retrieve or create search history entries for a specific user  
+**Permissions:** IsAuthenticated  
 
-## 🏗️ Internal Service Models
+#### GET Request
+**URL Parameters:**
+- `user_id` (integer): The ID of the user
 
-### InternalServiceToken Model:
-- `id`: UUID primary key
-- `service_name`: Unique service identifier
-- `service_type`: ai_engine|analytics|notification|cache_manager
-- `token`: 64-character authentication token
-- `description`: Service description
-- `is_active`: Token active status
-- `allowed_endpoints`: List of permitted endpoint patterns
-- `rate_limit_per_minute`: Request throttling (default: 100)
-- `created_at`: Token creation timestamp
-- `created_by`: Admin who created the token
-- `last_used`: Last usage timestamp
-- `expires_at`: Optional expiration date
-
-### InternalAPICall Model (Logging):
-- `id`: UUID primary key
-- `service_token`: Reference to service that made the call
-- `endpoint`: API endpoint called
-- `method`: HTTP method (GET, POST, etc.)
-- `request_data`: Request payload (truncated if large)
-- `request_size`: Request size in bytes
-- `status`: success|error|unauthorized|rate_limited|timeout
-- `status_code`: HTTP status code
-- `response_data`: Response payload (truncated if large)
-- `response_size`: Response size in bytes
-- `duration_ms`: Request duration in milliseconds
-- `created_at`: Call timestamp
-- `error_message`: Error details if failed
-- `traceback`: Full error traceback for debugging
-
-### InternalRateLimit Model:
-- `service_token`: One-to-one with service token
-- `current_minute`: Current minute being tracked
-- `calls_this_minute`: Calls in current minute
-- `total_calls`: Total calls ever made
-- `last_call_at`: Last call timestamp
-- `violations_count`: Rate limit violations
-- `last_violation_at`: Last violation timestamp
-
----
-
-## 🔒 Security & Permissions
-
-### Permission Classes:
-- **IsInternalService**: Base permission for all internal endpoints
-- **IsAIEngineService**: Specific permission for AI Engine endpoints
-
-### Rate Limiting:
-- **Default Limit**: 100 requests per minute per service
-- **Tracking**: Per-minute rolling window
-- **Violations**: Logged and counted for monitoring
-- **Response**: HTTP 429 when limit exceeded
-
-### Request Logging:
-- **All Calls**: Every internal API call is logged
-- **Performance Tracking**: Duration and payload size monitoring
-- **Error Tracking**: Full traceback for failed requests
-- **Data Truncation**: Large payloads truncated to prevent database bloat (10KB limit)
-
----
-
-## 🔄 Service Integration Patterns
-
-### AI Engine → Django Flow:
-1. **Authentication**: AI Engine presents internal service token
-2. **Request Processing**: Django validates token and permissions
-3. **Data Retrieval**: Optimized database queries with proper joins
-4. **Response Generation**: Structured JSON response with user data
-5. **Logging**: Call logged with performance metrics and status
-6. **Rate Limiting**: Request counted against service limits
-
-### Error Handling:
-```python
-# Example error response format
+**Response Schema:**
+```json
 {
-  "error": "User not found",
-  "user_id": 123,
-  "timestamp": "2025-09-23T10:30:00Z"
+  "count": 10,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "user": 123,
+      "search_query": "3 bedroom house downtown Toronto",
+      "search_filters": {
+        "min_price": 500000,
+        "max_price": 800000,
+        "bedrooms": 3,
+        "property_type": "house"
+      },
+      "results_count": 15,
+      "platform_used": "telegram_bot",
+      "session_id": "session_abc123",
+      "created_at": "2025-09-24T10:00:00Z"
+    }
+  ]
 }
 ```
 
-### Performance Optimization:
-- **Database Optimization**: `select_related` and `only()` for efficient queries
-- **Field Selection**: Only fetch required fields to minimize data transfer
-- **Connection Pooling**: Django's database connection management
-- **Caching Ready**: Prepared for Redis integration
-
----
-
-## 📊 Monitoring & Observability
-
-### Health Monitoring:
-- **System Health**: Database, cache, and memory status
-- **Service Status**: Active services and their last usage
-- **Performance Metrics**: Average response times and throughput
-
-### Usage Analytics:
-- **Call Volume**: Hourly and total request counts
-- **Success Rates**: Success vs error ratio tracking
-- **Performance Trends**: Response time analysis
-- **Rate Limit Monitoring**: Usage vs limits tracking
-
-### Error Tracking:
-- **Categorized Errors**: Success, error, unauthorized, rate_limited, timeout
-- **Error Details**: Full error messages and tracebacks
-- **Failure Analysis**: Common failure patterns and resolution
-
----
-
-## 🧪 Testing Examples
-
-### Health Check Test:
-```bash
-curl -X GET http://localhost:8000/internal-api/health/ \
-  -H "Authorization: Internal-Token dev-service-token-12345"
+#### POST Request
+**Request Body Schema:**
+```json
+{
+  "search_query": "2 bedroom condo near subway",
+  "search_filters": {
+    "min_price": 400000,
+    "max_price": 600000,
+    "bedrooms": 2,
+    "property_type": "condo",
+    "location": "downtown"
+  },
+  "results_count": 25,
+  "platform_used": "telegram_bot",
+  "session_id": "session_xyz789"
+}
 ```
 
-### User Data Access Test:
-```bash
-curl -X GET http://localhost:8000/internal-api/users/123/ \
-  -H "Authorization: Internal-Token dev-service-token-12345"
+**Response Schema:**
+```json
+{
+  "id": 2,
+  "user": 123,
+  "search_query": "2 bedroom condo near subway",
+  "search_filters": {
+    "min_price": 400000,
+    "max_price": 600000,
+    "bedrooms": 2,
+    "property_type": "condo",
+    "location": "downtown"
+  },
+  "results_count": 25,
+  "platform_used": "telegram_bot",
+  "session_id": "session_xyz789",
+  "created_at": "2025-09-24T10:15:00Z"
+}
 ```
 
-### Service Stats Test:
-```bash
-curl -X GET http://localhost:8000/internal-api/stats/ \
-  -H "Authorization: Internal-Token dev-service-token-12345"
+## 🏠 Property Listing Integration
+
+While not directly part of the internal API, the AI Engine can access property listings through the main API:
+
+### Listing Endpoints (via main API)
+- `GET /listing/listings/` - Get all property listings
+- `GET /listing/listings/<id>/` - Get specific property listing
+- `POST /listing/listings/` - Create new listing (for agents)
+- `PUT/PATCH /listing/listings/<id>/` - Update listing (for agents)
+
+## 🔒 Permission Classes Used
+
+### IsInternalService
+- Validates internal service tokens
+- Checks endpoint permissions
+- Enforces rate limits
+- Tracks API usage
+
+### IsAuthenticated
+- Standard Django REST framework authentication
+- Requires valid user session or token
+
+### IsAIEngineService (Specific Permissions)
+Allowed endpoints for AI Engine:
+- `GET /users/profile/*`
+- `PATCH /users/preferences/*`
+- `POST /users/search-history/`
+- `GET /listing/listings/`
+- `GET /listing/listings/*`
+- `POST /internal-api/ai/chat/`
+- `GET /internal-api/ai/health/`
+
+## 📝 Error Response Format
+
+All endpoints follow a consistent error response format:
+
+```json
+{
+  "error": "Error description",
+  "message": "Detailed error message",
+  "code": "ERROR_CODE",
+  "timestamp": "2025-09-24T10:30:00Z"
+}
 ```
 
----
+**Common HTTP Status Codes:**
+- `200 OK` - Success
+- `201 Created` - Resource created successfully
+- `400 Bad Request` - Invalid request data
+- `401 Unauthorized` - Invalid or missing authentication
+- `403 Forbidden` - Insufficient permissions
+- `404 Not Found` - Resource not found
+- `429 Too Many Requests` - Rate limit exceeded
+- `500 Internal Server Error` - Server error
 
-## ⚙️ Configuration
+## 🚀 Usage Examples
 
-### Django Settings:
+### Python Example (for AI Engine)
+```python
+import requests
+
+headers = {
+    'X-Internal-Token': 'your-internal-service-token',
+    'Content-Type': 'application/json'
+}
+
+# Health check
+response = requests.get('http://localhost:8000/internal-api/health/', headers=headers)
+print(response.json())
+
+# Get user data
+user_id = 123
+response = requests.get(f'http://localhost:8000/internal-api/users/{user_id}/', headers=headers)
+user_data = response.json()
+
+# Create search history
+search_data = {
+    'search_query': '3 bedroom house',
+    'search_filters': {'min_price': 500000, 'max_price': 800000},
+    'results_count': 15,
+    'platform_used': 'ai_engine',
+    'session_id': 'ai_session_123'
+}
+response = requests.post(
+    f'http://localhost:8000/internal-api/search-histories/{user_id}/',
+    json=search_data,
+    headers=headers
+)
+```
+
+## 📊 Rate Limiting
+
+Internal services are subject to rate limiting:
+- **Default limit:** 100 requests per minute per service
+- **Burst limit:** 20 requests per 10 seconds
+- **Daily limit:** 10,000 requests per day
+
+Rate limit headers are included in responses:
+```http
+X-RateLimit-Remaining: 95
+X-RateLimit-Reset: 1695551400
+X-RateLimit-Limit: 100
+```
+
+## 🔧 Configuration
+
+Internal API configuration in Django settings:
+
 ```python
 # Internal API Configuration
 INTERNAL_API_VERSION = "1.0"
 INTERNAL_API_BASE_URL = "http://localhost:8000/internal-api"
 INTERNAL_API_SERVICE_TOKEN = "dev-service-token-12345"  # Change in production
-INTERNAL_API_KEY = os.getenv('INTERNAL_API_KEY', 'smarthome_internal_api_key_2024')
-INTERNAL_API_SECRET_KEY = os.getenv('INTERNAL_API_SECRET_KEY', 'smarthome_jwt_secret_key_2024')
-```
 
-### Logging Configuration:
-```python
-LOGGING = {
-    'loggers': {
-        'internal_api': {
-            'handlers': ['internal_api', 'console'],
-            'level': 'INFO',
-            'propagate': False,
-        },
-    },
-    'handlers': {
-        'internal_api': {
-            'level': 'INFO',
-            'class': 'logging.FileHandler',
-            'filename': BASE_DIR / 'logs' / 'internal_api.log',
-            'formatter': 'verbose',
-        },
-    },
-}
+# AI Engine specific settings
+INTERNAL_API_KEY = "smarthome_internal_api_key_2024"
+INTERNAL_API_SECRET_KEY = "smarthome_jwt_secret_key_2024"
 ```
 
 ---
 
-## 🔮 Future Enhancements
-
-### Planned Features:
-1. **Search History API**: User search pattern tracking for AI personalization
-2. **User Preferences API**: Enhanced preference management for AI recommendations
-3. **Batch Operations**: Bulk user data retrieval for performance
-4. **Webhook Support**: Real-time notifications to AI Engine
-5. **Analytics API**: Advanced usage analytics and reporting
-
-### Performance Improvements:
-1. **Caching Layer**: Redis caching for frequently accessed data
-2. **Database Optimization**: Advanced query optimization and indexing
-3. **Async Processing**: Background task processing for heavy operations
-4. **Metrics Integration**: Prometheus metrics for advanced monitoring
-
----
-
-**Documentation Status**: ✅ Complete  
-**Last Updated**: September 23, 2025  
-**API Version**: 1.0  
-**Security Level**: Internal Services Only
+**Note:** This documentation covers the internal API endpoints specifically designed for AI Engine communication. For user-facing APIs, refer to the main API documentation at `/api/docs/`.
