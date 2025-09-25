@@ -1,8 +1,7 @@
-Django Interlal API: 
-
-planning/temp_refrense_files.md
+backend/django_app/internal_api:
 `backend/django_app/internal_api/serializers/__init__.py`
 `backend/django_app/internal_api/serializers/profile.py`
+`backend/django_app/internal_api/serializers/searchhistory.py`
 `backend/django_app/internal_api/serializers/user.py`
 `backend/django_app/internal_api/__init__.py`
 `backend/django_app/internal_api/admin.py`
@@ -14,9 +13,14 @@ planning/temp_refrense_files.md
 `backend/django_app/internal_api/urls.py`
 `backend/django_app/internal_api/views.py`
 
+backend/django_app/smarthome:
+`backend/django_app/smarthome/__init__.py`
+`backend/django_app/smarthome/asgi.py`
+`backend/django_app/smarthome/settings.py`
+`backend/django_app/smarthome/urls.py`
+`backend/django_app/smarthome/wsgi.py`
 
-Django User Management:
-
+backend/django_app/user_management:
 `backend/django_app/user_management/__init__.py`
 `backend/django_app/user_management/admin.py`
 `backend/django_app/user_management/apps.py`

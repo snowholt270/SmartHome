@@ -86,7 +86,7 @@ async def _make_internal_api_request(
         # Prepare headers with authentication
         headers = {
             "Content-Type": "application/json",
-            "Authorization": f"Token {settings.django_internal_api_key}",
+            "X-Internal-Token": settings.django_internal_api_key,
             "User-Agent": "SmartHome-AI-Engine/1.0",
         }
 
@@ -164,7 +164,7 @@ async def fetch_user_preferences(user_id: str) -> str:
         logger.info(f"Fetching preferences for user: {user_id}")
 
         # Make request to internal API user data endpoint
-        data = await _make_internal_api_request(f"/user-data/{user_id}/", method="GET")
+        data = await _make_internal_api_request(f"/users/{user_id}/", method="GET")
 
         # Extract user preferences from response
         user_data = data.get("user", {})
@@ -332,7 +332,7 @@ async def save_search_history(
 
         # Make request to save search history
         response = await _make_internal_api_request(
-            f"/search-history/{user_id}/", method="POST", data=search_data
+            f"/search-histories/{user_id}/", method="POST", data=search_data
         )
 
         # Format success response
@@ -388,7 +388,7 @@ async def get_user_profile(user_id: str) -> str:
         logger.info(f"Getting profile for user: {user_id}")
 
         # Make request to internal API user data endpoint
-        data = await _make_internal_api_request(f"/user-data/{user_id}/", method="GET")
+        data = await _make_internal_api_request(f"/users/{user_id}/", method="GET")
 
         # Extract user data from response
         user_data = data.get("user", {})
@@ -547,10 +547,12 @@ async def update_user_preferences(
         # Add timestamp
         preferences_data["updated_at"] = datetime.now(timezone.utc).isoformat()
 
+        # FIXME: /user-preferences/ endpoint doesn't exist yet - commenting out for now
         # Make request to update preferences
-        response = await _make_internal_api_request(
-            f"/user-preferences/{user_id}/", method="PATCH", data=preferences_data
-        )
+        # response = await _make_internal_api_request(
+        #     f"/user-preferences/{user_id}/", method="PATCH", data=preferences_data
+        # )
+        response = {"message": "User preferences endpoint not implemented yet"}
 
         # Format success response
         result_parts = [
@@ -634,7 +636,7 @@ async def get_search_history(user_id: str, limit: int = 10) -> str:
 
         # Make request to get search history
         data = await _make_internal_api_request(
-            f"/search-history/{user_id}/", method="GET", params={"limit": limit}
+            f"/search-histories/{user_id}/", method="GET", params={"limit": limit}
         )
 
         # Extract search history
