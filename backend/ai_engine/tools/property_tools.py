@@ -127,7 +127,7 @@ async def _make_api_request(
         
         # Add internal API authentication if available
         if hasattr(settings, 'django_internal_api_key') and settings.django_internal_api_key:
-            headers["Authorization"] = f"Internal {settings.django_internal_api_key}"
+            headers["Authorization"] = f"Token {settings.django_internal_api_key}"
 
         # Log the request for debugging
         logger.info(f"Making API request to: {url}")

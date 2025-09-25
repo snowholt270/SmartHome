@@ -84,9 +84,10 @@ async def _make_internal_api_request(
         url = f"{settings.django_base_url}/internal-api{endpoint}"
 
         # Prepare headers with authentication
+        # TEMPORARY: Using Django user token until proper service authentication is implemented
         headers = {
             "Content-Type": "application/json",
-            "X-Internal-Token": settings.django_internal_api_key,
+            "Authorization": f"Token {settings.django_internal_api_key}",
             "User-Agent": "SmartHome-AI-Engine/1.0",
         }
 
@@ -324,10 +325,12 @@ async def save_search_history(
 
         # Prepare search history data
         search_data = {
+            "user": user_id,  # Required by Django
             "search_query": search_query,
             "search_filters": search_filters or {},
-            "results_count": results_count,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "results_count": results_count or 0,
+            "platform_used": "ai_engine",  # Required by Django
+            "session_id": f"ai_session_{int(datetime.now().timestamp())}",  # Required by Django
         }
 
         # Make request to save search history
@@ -640,8 +643,8 @@ async def get_search_history(user_id: str, limit: int = 10) -> str:
         )
 
         # Extract search history
-        searches = data.get("searches", [])
-        total_count = data.get("total_count", len(searches))
+        searches = data.get("results", [])  # Django uses 'results' key
+        total_count = data.get("count", len(searches))  # Django uses 'count' key
 
         if not searches:
             return (
