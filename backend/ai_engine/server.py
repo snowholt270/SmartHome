@@ -494,11 +494,14 @@ async def get_ai_stats():
 
 
 @app.post("/chat", response_model=ChatResponse)
+@app.post("/ai/chat/", response_model=ChatResponse)  # Django compatibility alias
 async def process_chat_message(
     request: ChatRequest, request_id: str = Depends(get_request_id)
 ):
     """
     Process chat message using node-based workflow.
+    
+    Available at both /chat and /ai/chat/ endpoints for compatibility.
 
     This endpoint processes user messages through the complete AI workflow:
     1. Parse user input to extract intent and parameters
