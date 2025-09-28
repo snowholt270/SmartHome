@@ -174,6 +174,94 @@ class TestPropertyTools:
         assert "property_type" not in client_instance.get.call_args.kwargs["params"]
         assert "🏠 **Property Search Results**" in result
 
+    @patch("backend.ai_engine.tools.property_tools.httpx.AsyncClient")
+    @pytest.mark.asyncio
+    async def test_search_properties_fetches_all_pages(self, mock_client):
+        """Ensure property search follows pagination and aggregates results."""
+        first_page = {
+            "results": [
+                {
+                    "mls_number": "MLS-001",
+                    "list_price": 300000,
+                    "address": {
+                        "street_number": "10",
+                        "street_name": "Oak St",
+                        "city": "Austin",
+                        "state": "TX",
+                        "zip_code": "78701",
+                    },
+                    "details": {
+                        "num_bedrooms": 3,
+                        "num_bathrooms": 2,
+                        "sqft": 1800,
+                        "property_type": "Detached",
+                    },
+                },
+                {
+                    "mls_number": "MLS-002",
+                    "list_price": 320000,
+                    "address": {
+                        "street_number": "22",
+                        "street_name": "Pine Ave",
+                        "city": "Austin",
+                        "state": "TX",
+                        "zip_code": "78702",
+                    },
+                    "details": {
+                        "num_bedrooms": 4,
+                        "num_bathrooms": 3,
+                        "sqft": 2000,
+                        "property_type": "Detached",
+                    },
+                },
+            ],
+            "count": 3,
+            "next": "http://localhost:8000/listing/listings/?page=2",
+            "previous": None,
+        }
+        second_page = {
+            "results": [
+                {
+                    "mls_number": "MLS-003",
+                    "list_price": 340000,
+                    "address": {
+                        "street_number": "35",
+                        "street_name": "Maple Rd",
+                        "city": "Austin",
+                        "state": "TX",
+                        "zip_code": "78703",
+                    },
+                    "details": {
+                        "num_bedrooms": 3,
+                        "num_bathrooms": 2,
+                        "sqft": 1900,
+                        "property_type": "Detached",
+                    },
+                }
+            ],
+            "count": 3,
+            "next": None,
+            "previous": "http://localhost:8000/listing/listings/?page=1",
+        }
+
+        first_response = AsyncMock()
+        first_response.status_code = 200
+        first_response.json.return_value = first_page
+        second_response = AsyncMock()
+        second_response.status_code = 200
+        second_response.json.return_value = second_page
+
+        client_instance = mock_client.return_value.__aenter__.return_value
+        client_instance.get.side_effect = [first_response, second_response]
+
+        result = await search_properties(city="Austin", page_size=2)
+
+        assert "(3 of 3 total)" in result
+        assert "**3.**" in result
+        assert "MLS-003" in result
+        assert "✅ **Showing all 3 matching properties collected across all pages.**" in result
+        assert client_instance.get.call_count == 2
+
     def test_parse_property_text_response_handles_non_zero_results(self):
         """Ensure parser does not treat '20 results' as zero results."""
         sample_text = (

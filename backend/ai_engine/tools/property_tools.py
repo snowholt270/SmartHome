@@ -10,8 +10,9 @@ Date: September 14, 2025
 
 import json
 import logging
-from typing import Dict, List, Optional, Union, Any
 from decimal import Decimal
+from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from urllib.parse import parse_qsl, urlparse
 
 import httpx
 from langchain_core.tools import tool
@@ -160,6 +161,25 @@ async def _make_api_request(
         error_msg = f"Unexpected error during API request: {str(e)}"
         logger.error(error_msg)
         raise Exception(error_msg)
+
+
+def _parse_pagination_request(next_url: str) -> Optional[Tuple[str, Dict[str, Any]]]:
+    """Extract endpoint and parameters from a paginated response URL."""
+    if not next_url:
+        return None
+
+    parsed = urlparse(next_url)
+    if not parsed.path:
+        return None
+
+    endpoint = parsed.path
+    if endpoint.startswith("/listing"):
+        endpoint = endpoint[len("/listing") :]
+        if not endpoint.startswith("/"):
+            endpoint = f"/{endpoint}"
+
+    params = dict(parse_qsl(parsed.query))
+    return endpoint or None, params
 
 
 def _format_property_summary(property_data: Dict[str, Any]) -> str:
@@ -340,12 +360,59 @@ async def search_properties(
         # Limit page size for performance
         params["page_size"] = min(page_size or 10, 50)
 
-        # Make API request
+        # Make initial API request
         data = await _make_api_request("/listings/", params)
 
-        # Extract results
-        properties = data.get("results", [])
+        # Extract results and follow pagination if available
+        properties = list(data.get("results", []))
         total_count = data.get("count", len(properties))
+        next_url = data.get("next")
+        visited_urls: Set[str] = set()
+
+        while next_url and len(properties) < total_count:
+            if next_url in visited_urls:
+                logger.warning("Detected repeated pagination URL: %s", next_url)
+                break
+
+            visited_urls.add(next_url)
+            pagination_request = _parse_pagination_request(next_url)
+            if not pagination_request:
+                logger.warning("Unable to parse pagination URL: %s", next_url)
+                break
+
+            next_endpoint, next_params = pagination_request
+            if not next_endpoint:
+                logger.warning("Pagination URL missing endpoint: %s", next_url)
+                break
+
+            next_data = await _make_api_request(next_endpoint, next_params)
+            next_properties = next_data.get("results", [])
+            properties.extend(next_properties)
+
+            logger.debug(
+                "Pagination fetched %s additional properties (total=%s)",
+                len(next_properties),
+                len(properties),
+            )
+
+            next_url = next_data.get("next")
+
+            if not next_properties:
+                logger.info("No additional properties returned from pagination call")
+                break
+
+        pages_retrieved = 1 + len(visited_urls)
+        if total_count:
+            properties = properties[: total_count]
+        else:
+            total_count = len(properties)
+
+        logger.info(
+            "Property search retrieved %s of %s properties across %s page(s)",
+            len(properties),
+            total_count,
+            pages_retrieved,
+        )
 
         if not properties:
             return "🔍 No properties found matching your criteria. Try adjusting your search filters."
@@ -371,6 +438,10 @@ async def search_properties(
         if total_count > len(properties):
             result_parts.append(
                 f"\n💡 **Note:** Showing first {len(properties)} results. {total_count - len(properties)} more properties available."
+            )
+        elif pages_retrieved > 1:
+            result_parts.append(
+                f"\n✅ **Showing all {total_count} matching properties collected across all pages.**"
             )
 
         return "\n".join(result_parts)
