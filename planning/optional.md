@@ -21,3 +21,8 @@ Planing:
         1. A clear title  
         2. A technical description  
         3. A specific prompt to guide GitHub Copilot (yourself) in executing that step.  
+
+
+Check the logs:
+Django log: `logs/django_app.log`
+AI Engine log: `logs/ai_engine.log`

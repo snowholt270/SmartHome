@@ -101,7 +101,7 @@ You are an intelligent real estate assistant. Analyze this customer message and 
 Customer Message: "{user_message}"
 
 Please analyze and return a JSON response with:
-1. "intent" - what the customer wants (search, details, affordability, market, help, general)
+1. "intent" - what the customer wants (search, services, details, affordability, market, help, general)
 2. "search_params" - extracted search criteria as key-value pairs
 3. "context" - additional context about customer needs and preferences
 4. "confidence" - how confident you are in the analysis (0.0-1.0)
@@ -118,12 +118,21 @@ For search_params, intelligently extract:
 - has_pool: true if they want a pool
 - has_garage: true if they want garage/parking
 - special_requirements: any other specific needs
+- latitude / longitude: numeric coordinates if provided
+- radius_km or max_distance: distance around a point when asking for nearby services
+- service_type: type of amenity (hospital, school, transit, etc.)
+- reference_property_id or mls_number: if they reference a specific property we already discussed
 
 For context, include:
 - urgency: how urgent their search seems
 - budget_flexibility: whether they seem flexible on budget  
 - preferences: any lifestyle preferences mentioned
 - family_situation: clues about family size or situation
+
+IMPORTANT:
+- If the customer asks for amenities, services, infrastructure, or anything "near" a property or location, set "intent" to "services".
+- When intent is "services", always extract any location clues (city, neighborhood, street, coordinates) and distance or radius if mentioned.
+- If they reference a property we already found (address, MLS number, coordinates), copy those details into search_params so we can look nearby that property.
 
 Be intelligent and conversational. Understand natural language nuances.
 
@@ -226,15 +235,15 @@ Current Parameters: {json.dumps(current_params)}
 Please provide an enhanced analysis with better understanding of what they really want.
 
 Consider:
-- Are they actually looking to buy, rent, or just get information?
+- Are they actually looking to buy, rent, request services, or just get information?
 - What's their real budget and preferences?
 - What type of property suits their lifestyle?
 - Any hidden requirements or concerns?
 - How can we best help them?
 
 Provide JSON response with:
-- "intent": refined intent based on deeper understanding
-- "search_params": improved and more complete search parameters
+- "intent": refined intent based on deeper understanding (include "services" when they want nearby amenities)
+- "search_params": improved and more complete search parameters (capture latitude, longitude, radius_km, and service_type if they want nearby services)
 - "context": insights about their real needs and situation
 - "confidence": confidence in this enhanced analysis (0.0-1.0)
 - "suggestions": what questions we should ask or information we should provide

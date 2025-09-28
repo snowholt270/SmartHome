@@ -156,6 +156,7 @@ class ChatResponse(BaseModel):
     intent: Optional[str] = None
     search_params: Optional[Dict[str, Any]] = None
     properties: Optional[List[Dict[str, Any]]] = None
+    services: Optional[Dict[str, Any]] = None
     recommendations: Optional[List[Dict[str, Any]]] = None
     formatted_response: Optional[Dict[str, Any]] = None
     processing_steps: List[str] = []
@@ -588,6 +589,7 @@ async def process_chat_message(
             intent=state.get("intent"),
             search_params=state.get("search_params"),
             properties=state.get("properties"),
+            services=state.get("services"),
             recommendations=state.get("recommendations"),
             formatted_response=state.get("formatted_response"),
             processing_steps=state.get("processing_steps", []),
@@ -1190,7 +1192,9 @@ async def process_langgraph_workflow(
         response = ChatResponse(
             response=response_text,
             intent=result_state.get("intent"),
+            search_params=result_state.get("search_params"),
             properties=result_state.get("properties"),
+            services=result_state.get("services"),
             recommendations=result_state.get("recommendations"),
             formatted_response=result_state.get("formatted_response"),
             processing_steps=result_state.get("processing_steps", []),
