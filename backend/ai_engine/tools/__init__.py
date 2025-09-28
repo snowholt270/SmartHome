@@ -35,6 +35,11 @@ from .recommendation_tools import (
     RecommendationParams,
 )
 
+from .services_tools import (
+    search_services,
+    ServiceSearchParams,
+)
+
 __all__ = [
     # Property tools
     "search_properties",
@@ -57,4 +62,7 @@ __all__ = [
     "calculate_property_score",
     "PropertyScore",
     "RecommendationParams",
+    # Service tools
+    "search_services",
+    "ServiceSearchParams",
 ]

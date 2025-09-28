@@ -49,6 +49,7 @@ async def format_response_node(state: ConversationState) -> ConversationState:
         context = state.get("context", {})
         user_message = state.get("user_message", "")
         search_params = state.get("search_params", {})
+        services = state.get("services", {})
         error = state.get("error")
 
         logger.info(f"AI-powered response formatting for platform: {platform}, intent: {intent}")
@@ -73,6 +74,7 @@ async def format_response_node(state: ConversationState) -> ConversationState:
             user_message=user_message,
             properties=properties,
             recommendations=recommendations,
+            services=services,
             search_params=search_params,
             context=context,
             platform=platform
@@ -116,6 +118,7 @@ async def _generate_ai_response(
     user_message: str,
     properties: List[Dict],
     recommendations: List[Dict],
+    services: Dict[str, Any],
     search_params: Dict,
     context: Dict,
     platform: str
@@ -135,8 +138,12 @@ Intent: {intent}
 Search Parameters: {json.dumps(search_params)}
 Properties Found: {len(properties or [])}
 Recommendations: {len(recommendations or [])}
+Services Summary: {json.dumps(services.get('summary', {})) if isinstance(services, dict) else services}
 Customer Context: {json.dumps(context)}
 Platform: {platform}
+
+Service Data (if any):
+{json.dumps((services or {}), indent=2) if services else "No services found"}
 
 Property Data (if any):
 {json.dumps((properties or [])[:3], indent=2) if properties else "No properties found"}

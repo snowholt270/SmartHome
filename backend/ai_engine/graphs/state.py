@@ -56,6 +56,7 @@ class ConversationState(TypedDict):
 
     # === PROCESSING RESULTS ===
     properties: Optional[List[Dict[str, Any]]]  # Property search results
+    services: Optional[Dict[str, Any]]  # Nearby service search results
     recommendations: Optional[List[Dict[str, Any]]]  # Personalized recommendations
     market_data: Optional[Dict[str, Any]]  # Market summary and analysis
     affordability_analysis: Optional[Dict[str, Any]]  # Affordability calculations
@@ -189,6 +190,7 @@ def create_initial_state(
         search_history=None,
         # Processing results (initially None)
         properties=None,
+        services=None,
         recommendations=None,
         market_data=None,
         affordability_analysis=None,

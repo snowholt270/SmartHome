@@ -28,6 +28,10 @@ from .response_formatter import (
     format_response_node,
 )
 
+from .services_search import (
+    services_search_node,
+)
+
 __all__ = [
     # Input parsing nodes
     "parse_user_input",
@@ -36,6 +40,8 @@ __all__ = [
     "search_properties_node",
     "location_based_search_node",
     "filter_and_sort_properties",
+    # Service nodes
+    "services_search_node",
     # Recommendation nodes
     "generate_recommendations_node",
     "personalized_ranking_node",

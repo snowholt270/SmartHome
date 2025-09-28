@@ -44,6 +44,7 @@ from nodes import (
     search_properties_node,
     location_based_search_node,
     filter_and_sort_properties,
+    services_search_node,
     generate_recommendations_node,
     personalized_ranking_node,
     format_response_node,
@@ -55,6 +56,7 @@ from tools import (
     search_properties_by_location,
     calculate_affordability,
     get_property_market_summary,
+    search_services,
     # Database tools
     fetch_user_preferences,
     save_search_history,
@@ -80,6 +82,7 @@ AVAILABLE_TOOLS = [
     search_properties_by_location,
     calculate_affordability,
     get_property_market_summary,
+    search_services,
     # User data and preferences tools
     fetch_user_preferences,
     save_search_history,
@@ -135,23 +138,25 @@ async def execute_tools_node(state: ConversationState) -> ConversationState:
 # === CONDITIONAL ROUTING FUNCTIONS ===
 
 
-def should_use_tools(state: ConversationState) -> Literal["tools", "search"]:
+def should_use_tools(state: ConversationState) -> Literal["services", "tools", "search"]:
     """
-    Decide whether to invoke tools or proceed to search.
-
-    This function determines if the workflow needs to call external tools
-    based on the parsed intent and available data in the state.
+    Decide whether to invoke tools, proceed to services search, or continue with property search.
 
     Args:
         state: Current conversation state
 
     Returns:
-        "tools" if tools need to be invoked, "search" otherwise
+        "services" for services intent, "tools" if tool execution needed, "search" otherwise
     """
     add_workflow_node(state, "should_use_tools")
 
-    # Check if we need user data tools
     intent = state.get("intent", "")
+
+    if intent == "services":
+        add_processing_step(state, "🧭 Routing to services search")
+        return "services"
+
+    # Check if we need user data tools
     user_id = state.get("user_id")
 
     # Need tools for personalization or user data
@@ -178,35 +183,39 @@ def should_use_tools(state: ConversationState) -> Literal["tools", "search"]:
     return "search"
 
 
-def should_enhance_input(state: ConversationState) -> Literal["enhance", "search"]:
+def should_enhance_input(state: ConversationState) -> Literal["enhance", "services", "search"]:
     """
-    Decide whether to enhance input with AI or proceed to search.
+    Decide whether to enhance input with AI, route to services search, or proceed to property search.
 
     Args:
         state: Current conversation state
 
     Returns:
-        "enhance" if AI enhancement is needed, "search" otherwise
+        "enhance" if AI enhancement is needed, "services" for service lookups, "search" otherwise
     """
     add_workflow_node(state, "should_enhance_input")
 
-    # Check if AI enhancement is enabled and needed
-    if not state.get("enable_ai_enhancement", True):
+    intent = state.get("intent")
+    confidence = state.get("confidence", 0.0) or 0.0
+    enhancement_enabled = state.get("enable_ai_enhancement", True)
+
+    # Special handling for services intent
+    if intent == "services":
+        if enhancement_enabled and confidence < 0.7:
+            add_processing_step(state, "🤖 Routing to AI enhancement for services intent")
+            return "enhance"
+        add_processing_step(state, "🧭 Routing directly to services search")
+        return "services"
+
+    if not enhancement_enabled:
         return "search"
 
     # If intent is unclear or confidence is low, enhance with AI
-    intent = state.get("intent")
-    confidence = state.get("confidence", 0.0)
-
-    # Safety check: ensure confidence is a number
-    if confidence is None:
-        confidence = 0.0
-
     if not intent or confidence < 0.7:
         add_processing_step(state, "🤖 Routing to AI enhancement")
         return "enhance"
 
-    add_processing_step(state, "➡️ Proceeding to search")
+    add_processing_step(state, "➡️ Proceeding to property search")
     return "search"
 
 
@@ -360,7 +369,8 @@ def create_workflow_graph(config: Optional[WorkflowConfig] = None) -> StateGraph
     # Tool invocation node using LangGraph ToolExecutor
     workflow.add_node("tools", execute_tools_node)
 
-    # Property search nodes
+    # Property and services search nodes
+    workflow.add_node("services_search", services_search_node)
     workflow.add_node("general_search", search_properties_node)
     workflow.add_node("location_search", location_based_search_node)
     workflow.add_node("filter_sort", filter_and_sort_properties)
@@ -383,6 +393,7 @@ def create_workflow_graph(config: Optional[WorkflowConfig] = None) -> StateGraph
         should_enhance_input,
         {
             "enhance": "enhance_input",
+            "services": "services_search",
             "search": "general_search",
         },
     )
@@ -392,6 +403,7 @@ def create_workflow_graph(config: Optional[WorkflowConfig] = None) -> StateGraph
         "enhance_input",
         should_use_tools,
         {
+            "services": "services_search",
             "tools": "tools",
             "search": "general_search",
         },
@@ -429,6 +441,16 @@ def create_workflow_graph(config: Optional[WorkflowConfig] = None) -> StateGraph
 
     workflow.add_conditional_edges(
         "filter_sort",
+        should_generate_recommendations,
+        {
+            "recommend": "recommend",
+            "format": "format",
+        },
+    )
+
+    # Ensure services search flows continue to formatting similar to property search.
+    workflow.add_conditional_edges(
+        "services_search",
         should_generate_recommendations,
         {
             "recommend": "recommend",
@@ -657,6 +679,7 @@ Our StateGraph configuration creates this flow:
 
 📝 parse_input → [conditional routing]
    ├─ enhance_input (if low confidence)
+   ├─ services_search (if services intent)
    └─ general_search (if high confidence)
 
 🤖 enhance_input → [conditional routing]
