@@ -9,19 +9,18 @@ class AuthService {
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'user_data';
 
-  static AuthService? _instance;
-  static AuthService get instance => _instance ??= AuthService._();
-  
-  AuthService._();
+  AuthService({required SharedPreferences preferences})
+      : _preferences = preferences;
+
+  final SharedPreferences _preferences;
 
   String? _token;
   Map<String, dynamic>? _user;
 
   /// Initialize the auth service
   Future<void> initialize() async {
-    final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString(_tokenKey);
-    final userString = prefs.getString(_userKey);
+    _token = _preferences.getString(_tokenKey);
+    final userString = _preferences.getString(_userKey);
     if (userString != null) {
       _user = jsonDecode(userString);
     }
@@ -225,9 +224,8 @@ class AuthService {
     _token = token;
     _user = user;
     
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_tokenKey, token);
-    await prefs.setString(_userKey, jsonEncode(user));
+    await _preferences.setString(_tokenKey, token);
+    await _preferences.setString(_userKey, jsonEncode(user));
   }
 
   /// Clear authentication data from local storage
@@ -235,9 +233,8 @@ class AuthService {
     _token = null;
     _user = null;
     
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_tokenKey);
-    await prefs.remove(_userKey);
+    await _preferences.remove(_tokenKey);
+    await _preferences.remove(_userKey);
   }
 
   /// Get user type display name

@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/page_template.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
-import '../services/auth_service.dart';
+import '../providers/app_providers.dart';
 
 /// Profile page for viewing and editing user information
-class ProfilePage extends StatefulWidget {
+class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
 
   @override
-  State<ProfilePage> createState() => _ProfilePageState();
+  ConsumerState<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends State<ProfilePage> {
+class _ProfilePageState extends ConsumerState<ProfilePage> {
   final _formKey = GlobalKey<FormState>();
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
@@ -25,7 +26,6 @@ class _ProfilePageState extends State<ProfilePage> {
   final _companyController = TextEditingController();
   final _experienceController = TextEditingController();
 
-  bool _isLoading = false;
   bool _isEditing = false;
   Map<String, dynamic>? _userData;
   String _selectedUserType = 'buyer';
@@ -52,15 +52,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _loadUserData() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    final result = await AuthService.instance.getProfile();
-    
-    setState(() {
-      _isLoading = false;
-    });
+    final result = await ref.read(authControllerProvider.notifier).refreshProfile();
 
     if (result.success && result.user != null) {
       setState(() {
@@ -102,7 +94,10 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildMainContent(BuildContext context) {
-    if (_isLoading) {
+    final authState = ref.watch(authControllerProvider);
+    final isLoading = authState.isLoading && _userData == null;
+
+    if (isLoading) {
       return const Center(
         child: CircularProgressIndicator(),
       );
@@ -165,7 +160,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     AppButton(
                       text: 'Save',
                       onPressed: _saveProfile,
-                      isLoading: _isLoading,
+                      isLoading: isLoading,
                     ),
                   ] else ...[
                     AppButton(
@@ -427,7 +422,12 @@ class _ProfilePageState extends State<ProfilePage> {
       children: [
         _buildInfoRow('Email', _userData!['email'] ?? ''),
         _buildInfoRow('Username', _userData!['username'] ?? ''),
-        _buildInfoRow('User Type', AuthService.instance.getUserTypeDisplay(_userData!['user_type'] ?? '')),
+        _buildInfoRow(
+          'User Type',
+          ref
+              .read(authControllerProvider.notifier)
+              .getUserTypeDisplay(_userData!['user_type'] ?? ''),
+        ),
         _buildInfoRow('Email Verified', _userData!['is_email_verified'] == true ? 'Yes' : 'No'),
         _buildInfoRow('Phone Verified', _userData!['is_phone_verified'] == true ? 'Yes' : 'No'),
         _buildInfoRow('2FA Enabled', _userData!['is_2fa_enabled'] == true ? 'Yes' : 'No'),
@@ -479,16 +479,16 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
-      _isLoading = true;
+      _isEditing = false;
     });
 
-    final result = await AuthService.instance.updateProfile(
+    final result = await ref.read(authControllerProvider.notifier).updateProfile(
       firstName: _firstNameController.text,
       lastName: _lastNameController.text,
       phoneNumber: _phoneController.text,
       address: _addressController.text,
       city: _cityController.text,
-      state: _stateController.text,
+      region: _stateController.text,
       country: _countryController.text,
       licenseNumber: _licenseController.text,
       companyName: _companyController.text,
@@ -496,11 +496,6 @@ class _ProfilePageState extends State<ProfilePage> {
           ? int.tryParse(_experienceController.text) 
           : null,
     );
-
-    setState(() {
-      _isLoading = false;
-      _isEditing = false;
-    });
 
     if (result.success) {
       _showSnackBar('Profile updated successfully!');
@@ -530,7 +525,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
 
     if (confirmed == true) {
-      await AuthService.instance.logout();
+      await ref.read(authControllerProvider.notifier).logout();
       _showSnackBar('Signed out successfully');
       Navigator.of(context).pop();
     }

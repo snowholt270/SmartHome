@@ -3,28 +3,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Theme service for managing dark/light mode switching
 /// Persists user's theme preference locally
-class ThemeService extends ChangeNotifier {
+class ThemeService {
   static const String _themeKey = 'theme_mode';
-  
-  static ThemeService? _instance;
-  static ThemeService get instance => _instance ??= ThemeService._();
-  
-  ThemeService._();
+
+  ThemeService({required SharedPreferences preferences})
+      : _preferences = preferences;
+
+  final SharedPreferences _preferences;
 
   ThemeMode _themeMode = ThemeMode.system;
   bool _isDarkMode = false;
 
   /// Current theme mode
   ThemeMode get themeMode => _themeMode;
-  
+
   /// Whether dark mode is currently active
   bool get isDarkMode => _isDarkMode;
 
   /// Initialize the theme service
   Future<void> initialize() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedTheme = prefs.getString(_themeKey);
-    
+    final savedTheme = _preferences.getString(_themeKey);
+
     if (savedTheme != null) {
       switch (savedTheme) {
         case 'light':
@@ -46,8 +45,6 @@ class ThemeService extends ChangeNotifier {
       _themeMode = ThemeMode.system;
       _isDarkMode = _getSystemTheme();
     }
-    
-    notifyListeners();
   }
 
   /// Toggle between light and dark themes
@@ -64,7 +61,6 @@ class ThemeService extends ChangeNotifier {
     _themeMode = ThemeMode.light;
     _isDarkMode = false;
     await _saveTheme('light');
-    notifyListeners();
   }
 
   /// Set dark mode
@@ -72,7 +68,6 @@ class ThemeService extends ChangeNotifier {
     _themeMode = ThemeMode.dark;
     _isDarkMode = true;
     await _saveTheme('dark');
-    notifyListeners();
   }
 
   /// Set system theme (follow device settings)
@@ -80,7 +75,6 @@ class ThemeService extends ChangeNotifier {
     _themeMode = ThemeMode.system;
     _isDarkMode = _getSystemTheme();
     await _saveTheme('system');
-    notifyListeners();
   }
 
   /// Get system theme preference
@@ -93,14 +87,12 @@ class ThemeService extends ChangeNotifier {
   void updateSystemTheme(bool isDark) {
     if (_themeMode == ThemeMode.system) {
       _isDarkMode = isDark;
-      notifyListeners();
     }
   }
 
   /// Save theme preference to local storage
   Future<void> _saveTheme(String theme) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_themeKey, theme);
+    await _preferences.setString(_themeKey, theme);
   }
 
   /// Get theme mode as string for display

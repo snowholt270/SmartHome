@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/page_template.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
-import '../services/auth_service.dart';
+import '../providers/app_providers.dart';
 
 /// Login page for user authentication
 /// Supports email/password login and registration
-class LoginPage extends StatefulWidget {
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
+class _LoginPageState extends ConsumerState<LoginPage>
+    with TickerProviderStateMixin {
   late TabController _tabController;
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
@@ -24,7 +26,6 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   final _lastNameController = TextEditingController();
   
   String _selectedUserType = 'buyer';
-  bool _isLoading = false;
   bool _rememberMe = false;
   DateTime? _lastSubmitTime;
 
@@ -56,6 +57,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   }
 
   Widget _buildMainContent(BuildContext context) {
+    final authState = ref.watch(authControllerProvider);
+    final isLoading = authState.isLoading;
     return Center(
       child: SingleChildScrollView(
         child: SizedBox(
@@ -98,8 +101,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                   child: TabBarView(
                     controller: _tabController,
                     children: [
-                      _buildLoginForm(),
-                      _buildRegisterForm(),
+                      _buildLoginForm(isLoading),
+                      _buildRegisterForm(isLoading),
                     ],
                   ),
                 ),
@@ -111,7 +114,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildLoginForm() {
+  Widget _buildLoginForm(bool isLoading) {
     return SingleChildScrollView(
       child: Form(
         key: _formKey,
@@ -176,12 +179,15 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
           // Login Button
           AppButton(
-            text: _isLoading ? 'Signing In...' : 'Sign In',
+            text: isLoading ? 'Signing In...' : 'Sign In',
             type: AppButtonType.primary,
-            onPressed: _isLoading ? null : _handleLogin,
-            isLoading: _isLoading,
+            onPressed: isLoading ? null : _handleLogin,
+            isLoading: isLoading,
           ),
-          const SizedBox(height: 16),
+          if (isLoading) ...[
+            const SizedBox(height: 16),
+            const Center(child: CircularProgressIndicator()),
+          ],
 
           // Social Login Buttons
           Row(
@@ -211,7 +217,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildRegisterForm() {
+  Widget _buildRegisterForm(bool isLoading) {
     return SingleChildScrollView(
       child: Form(
         key: _formKey,
@@ -354,11 +360,15 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
           // Register Button
           AppButton(
-            text: _isLoading ? 'Creating Account...' : 'Create Account',
+            text: isLoading ? 'Creating Account...' : 'Create Account',
             type: AppButtonType.primary,
-            onPressed: _isLoading ? null : _handleRegister,
-            isLoading: _isLoading,
+            onPressed: isLoading ? null : _handleRegister,
+            isLoading: isLoading,
           ),
+          if (isLoading) ...[
+            const SizedBox(height: 16),
+            const Center(child: CircularProgressIndicator()),
+          ],
           
           ],
         ),
@@ -370,8 +380,6 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     if (!_formKey.currentState!.validate()) return;
     
     // Prevent multiple submissions
-    if (_isLoading) return;
-    
     // Debounce: prevent rapid duplicate submissions
     final now = DateTime.now();
     if (_lastSubmitTime != null && now.difference(_lastSubmitTime!).inSeconds < 2) {
@@ -379,12 +387,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     }
     _lastSubmitTime = now;
 
-    setState(() {
-      _isLoading = true;
-    });
-
     try {
-      final result = await AuthService.instance.login(
+      final result = await ref.read(authControllerProvider.notifier).login(
         email: _emailController.text,
         password: _passwordController.text,
         rememberMe: _rememberMe,
@@ -402,10 +406,6 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
       }
     } catch (e) {
       _showSnackBar('An error occurred: ${e.toString()}');
-    } finally {
-      setState(() {
-        _isLoading = false;
-      });
     }
   }
 
@@ -413,8 +413,6 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     if (!_formKey.currentState!.validate()) return;
     
     // Prevent multiple submissions
-    if (_isLoading) return;
-    
     // Debounce: prevent rapid duplicate submissions
     final now = DateTime.now();
     if (_lastSubmitTime != null && now.difference(_lastSubmitTime!).inSeconds < 2) {
@@ -422,12 +420,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     }
     _lastSubmitTime = now;
 
-    setState(() {
-      _isLoading = true;
-    });
-
     try {
-      final result = await AuthService.instance.register(
+      final result = await ref.read(authControllerProvider.notifier).register(
         username: _usernameController.text,
         email: _emailController.text,
         firstName: _firstNameController.text,
@@ -450,10 +444,6 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
       }
     } catch (e) {
       _showSnackBar('An error occurred: ${e.toString()}');
-    } finally {
-      setState(() {
-        _isLoading = false;
-      });
     }
   }
 

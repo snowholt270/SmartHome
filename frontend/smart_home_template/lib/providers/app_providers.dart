@@ -1,19 +1,36 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/auth_service.dart';
 import '../services/theme_service.dart';
+import '../state/auth_controller.dart';
+import '../state/theme_controller.dart';
 
-/// Exposes the authentication service through Riverpod.
-final authServiceProvider = Provider<AuthService>((ref) {
-  // TODO: replace with injected instance once services lose their singleton pattern.
-  return AuthService.instance;
+/// Provides ready-to-use SharedPreferences; must be overridden at app bootstrap.
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
+  throw UnimplementedError('SharedPreferences not initialized');
 });
 
-/// Provides the theme service so widgets can react to theme changes.
-final themeServiceProvider = ChangeNotifierProvider<ThemeService>((ref) {
-  final service = ThemeService.instance;
-  ref.onDispose(() {
-    // The current service is a singleton; avoid closing it here.
-  });
-  return service;
+/// Low-level service providers – controllers depend on these.
+final authServiceProvider = Provider<AuthService>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return AuthService(preferences: prefs);
+});
+
+final themeServiceProvider = Provider<ThemeService>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return ThemeService(preferences: prefs);
+});
+
+/// High-level state controllers consumed by widgets.
+final authControllerProvider =
+    StateNotifierProvider<AuthController, AuthState>((ref) {
+  final service = ref.watch(authServiceProvider);
+  return AuthController(service);
+});
+
+final themeControllerProvider =
+    StateNotifierProvider<ThemeController, ThemeState>((ref) {
+  final service = ref.watch(themeServiceProvider);
+  return ThemeController(service);
 });

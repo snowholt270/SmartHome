@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/app_providers.dart';
-import '../services/auth_service.dart';
-import '../services/theme_service.dart';
+import '../state/auth_controller.dart';
 import '../pages/login_page.dart';
 import '../pages/profile_page.dart';
 
@@ -160,8 +159,9 @@ class AppHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeService = ref.watch(themeServiceProvider);
-    final authService = ref.read(authServiceProvider);
+    final themeState = ref.watch(themeControllerProvider);
+    final themeController = ref.read(themeControllerProvider.notifier);
+    final authState = ref.watch(authControllerProvider);
 
     return Container(
       decoration: BoxDecoration(
@@ -220,22 +220,17 @@ class AppHeader extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Theme Toggle Button
-                    AnimatedBuilder(
-                      animation: ThemeService.instance,
-                      builder: (context, child) {
-                        return IconButton(
-                          onPressed: () => themeService.toggleTheme(),
-                          icon: Icon(
-                            themeService.isDarkMode 
-                                ? Icons.light_mode_outlined 
-                                : Icons.dark_mode_outlined,
-                            color: Theme.of(context).iconTheme.color,
-                          ),
-                          tooltip: themeService.isDarkMode 
-                              ? 'Switch to Light Mode' 
-                              : 'Switch to Dark Mode',
-                        );
-                      },
+                    IconButton(
+                      onPressed: () => themeController.toggleTheme(),
+                      icon: Icon(
+                        themeState.isDarkMode
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        color: Theme.of(context).iconTheme.color,
+                      ),
+                      tooltip: themeState.isDarkMode
+                          ? 'Switch to Light Mode'
+                          : 'Switch to Dark Mode',
                     ),
                     IconButton(
                       onPressed: () {},
@@ -245,7 +240,7 @@ class AppHeader extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-                      onPressed: () => _handleAccountButton(context, authService),
+                      onPressed: () => _handleAccountButton(context, authState),
                       icon: Icon(
                         Icons.account_circle_outlined,
                         color: Theme.of(context).iconTheme.color,
@@ -261,8 +256,11 @@ class AppHeader extends ConsumerWidget {
   }
 
   /// Handle account button press - navigate to login or profile
-  void _handleAccountButton(BuildContext context, AuthService authService) {
-    if (authService.isLoggedIn) {
+  void _handleAccountButton(
+    BuildContext context,
+    AuthState authState,
+  ) {
+    if (authState.isLoggedIn) {
       // User is logged in, navigate to profile page
       Navigator.of(context).push(
         MaterialPageRoute(
