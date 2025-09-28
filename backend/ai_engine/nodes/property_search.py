@@ -10,7 +10,7 @@ Date: September 14, 2025
 
 import logging
 import re
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, Set
 
 from graphs.state import (
     ConversationState,
@@ -30,6 +30,161 @@ from tools import (
 logger = logging.getLogger(__name__)
 
 
+DATASET_PROPERTY_TYPES: List[str] = [
+    "Detached",
+    "Semi-Detached",
+    "Townhouse",
+    "Condo Apt",
+    "Condo Townhouse",
+]
+"""Ordered list of canonical property types available in the dataset."""
+
+
+def _sanitize_property_alias(value: str) -> str:
+    """Normalize property type aliases for lookups."""
+    normalized = value.lower()
+    normalized = re.sub(r"[^a-z0-9\s]", " ", normalized)
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    return normalized
+
+
+_PROPERTY_TYPE_ALIAS_CONFIG: Dict[str, List[str]] = {
+    "Detached": [
+        "detached",
+        "detached home",
+        "detached house",
+        "detached property",
+        "detached homes",
+        "detached houses",
+        "single family",
+        "single family home",
+        "single family house",
+        "single-family",
+        "single-family home",
+        "single-family house",
+        "single family homes",
+        "single family houses",
+        "standalone house",
+        "stand alone house",
+        "freehold",
+        "house",
+    ],
+    "Semi-Detached": [
+        "semi detached",
+        "semi-detached",
+        "semi detached house",
+        "semi detached home",
+        "semi detached houses",
+        "semi detached homes",
+        "semi",
+        "half duplex",
+        "duplex",
+        "linked house",
+        "linked home",
+        "house",
+    ],
+    "Townhouse": [
+        "townhouse",
+        "townhouses",
+        "town home",
+        "townhome",
+        "townhomes",
+        "town house",
+        "town houses",
+        "row house",
+        "rowhouse",
+        "row home",
+        "rowhome",
+        "freehold townhouse",
+        "end unit townhouse",
+    ],
+    "Condo Apt": [
+        "condo apt",
+        "condo apartment",
+        "apartment",
+        "apartments",
+        "apartment condo",
+        "condo",
+        "condos",
+        "condominium",
+        "loft",
+        "flat",
+        "high-rise",
+        "highrise",
+    ],
+    "Condo Townhouse": [
+        "condo townhouse",
+        "condo townhome",
+        "condo townhouses",
+        "condo townhomes",
+        "stacked townhouse",
+        "stacked townhome",
+        "stacked town house",
+        "stacked town home",
+        "stacked condo",
+        "urban townhouse",
+    ],
+}
+
+
+_PROPERTY_TYPE_ALIAS_MAP: Dict[str, Set[str]] = {}
+for canonical, aliases in _PROPERTY_TYPE_ALIAS_CONFIG.items():
+    for alias in aliases:
+        normalized_alias = _sanitize_property_alias(alias)
+        if not normalized_alias:
+            continue
+        _PROPERTY_TYPE_ALIAS_MAP.setdefault(normalized_alias, set()).add(canonical)
+
+
+_CANONICAL_NORMALIZED_MAP: Dict[str, str] = {
+    _sanitize_property_alias(canonical): canonical
+    for canonical in DATASET_PROPERTY_TYPES
+}
+
+
+def _split_property_type_terms(raw_value: Any) -> List[str]:
+    """Split raw property type input into comparable terms."""
+    if raw_value is None:
+        return []
+    if isinstance(raw_value, str):
+        parts = re.split(r",|/|\band\b|\|", raw_value, flags=re.IGNORECASE)
+        cleaned = [part.strip() for part in parts if part and part.strip()]
+        return cleaned if cleaned else [raw_value.strip()]
+    if isinstance(raw_value, (list, tuple, set)):
+        terms: List[str] = []
+        for item in raw_value:
+            terms.extend(_split_property_type_terms(item))
+        return terms
+    return [str(raw_value)]
+
+
+def _normalize_property_types(raw_value: Any) -> List[str]:
+    """Map free-form property types to dataset canonical types."""
+    normalized_matches: Set[str] = set()
+    for term in _split_property_type_terms(raw_value):
+        sanitized = _sanitize_property_alias(term)
+        if not sanitized:
+            continue
+
+        # Direct canonical match (e.g., "Condo Apt")
+        canonical = _CANONICAL_NORMALIZED_MAP.get(sanitized)
+        if canonical:
+            normalized_matches.add(canonical)
+
+        # Alias-based match
+        alias_matches = _PROPERTY_TYPE_ALIAS_MAP.get(sanitized)
+        if alias_matches:
+            normalized_matches.update(alias_matches)
+            continue
+
+        # Partial alias containment fallback (handles phrases like "detached home")
+        for alias, canonical_set in _PROPERTY_TYPE_ALIAS_MAP.items():
+            if alias in sanitized:
+                normalized_matches.update(canonical_set)
+
+    return [ptype for ptype in DATASET_PROPERTY_TYPES if ptype in normalized_matches]
+
+
 def _parse_property_text_response(text_response: str) -> List[Dict[str, Any]]:
     """
     Parse the formatted text response from property tools into structured data.
@@ -40,8 +195,11 @@ def _parse_property_text_response(text_response: str) -> List[Dict[str, Any]]:
     try:
         properties = []
         
-        # Check if no properties found
-        if "No properties found" in text_response or "0 results" in text_response:
+        # Check if no properties found (match standalone zero results only)
+        if (
+            "No properties found" in text_response
+            or re.search(r"\b0 results\b", text_response, re.IGNORECASE)
+        ):
             return []
         
         # Extract individual property blocks
@@ -228,6 +386,20 @@ async def _execute_property_search(
         # Map our search params to tool parameters
         tool_params = {}
 
+        # Normalize property type filters to match dataset values
+        property_type_input = (
+            search_params.get("property_types")
+            or search_params.get("property_type")
+        )
+        normalized_property_types = _normalize_property_types(property_type_input)
+
+        if property_type_input:
+            logger.info(
+                "Resolved property type filters | raw=%s normalized=%s",
+                property_type_input,
+                normalized_property_types,
+            )
+
         # Basic search parameters
         if search_params.get("city"):
             tool_params["city"] = search_params["city"]
@@ -245,7 +417,14 @@ async def _execute_property_search(
             tool_params["min_bathrooms"] = float(search_params["min_bathrooms"])
         if search_params.get("max_bathrooms"):
             tool_params["max_bathrooms"] = float(search_params["max_bathrooms"])
-        if search_params.get("property_type"):
+        if normalized_property_types:
+            tool_params["property_types"] = normalized_property_types
+            search_params["property_types"] = normalized_property_types
+            if len(normalized_property_types) == 1:
+                single_type = normalized_property_types[0]
+                tool_params.setdefault("property_type", single_type)
+                search_params["property_type"] = single_type
+        elif search_params.get("property_type"):
             tool_params["property_type"] = search_params["property_type"]
         if search_params.get("min_sqft"):
             tool_params["min_sqft"] = int(search_params["min_sqft"])

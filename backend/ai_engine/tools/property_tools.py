@@ -44,6 +44,10 @@ class PropertySearchParams(BaseModel):
     property_type: Optional[str] = Field(
         None, description="Type of property (House, Condo, Apartment, etc.)"
     )
+    property_types: Optional[List[str]] = Field(
+        None,
+        description="List of canonical property types to include using property_type__in filter",
+    )
     min_sqft: Optional[int] = Field(None, description="Minimum square footage")
     max_sqft: Optional[int] = Field(None, description="Maximum square footage")
     neighborhood: Optional[str] = Field(None, description="Neighborhood name")
@@ -246,6 +250,7 @@ async def search_properties(
     min_bathrooms: Optional[int] = None,
     max_bathrooms: Optional[int] = None,
     property_type: Optional[str] = None,
+    property_types: Optional[List[str]] = None,
     min_sqft: Optional[int] = None,
     max_sqft: Optional[int] = None,
     neighborhood: Optional[str] = None,
@@ -269,7 +274,8 @@ async def search_properties(
         max_bedrooms: Maximum number of bedrooms
         min_bathrooms: Minimum number of bathrooms
         max_bathrooms: Maximum number of bathrooms
-        property_type: Type of property (House, Condo, Apartment, etc.)
+    property_type: Type of property (House, Condo, Apartment, etc.)
+    property_types: List of canonical property types to search (uses property_type__in)
         min_sqft: Minimum square footage
         max_sqft: Maximum square footage
         neighborhood: Neighborhood name
@@ -283,7 +289,12 @@ async def search_properties(
     """
     try:
         logger.info(
-            f"Searching properties with filters: city={city}, state={state}, price_range={min_price}-{max_price}"
+            "Searching properties | city=%s state=%s price_range=%s-%s property_filters=%s",
+            city,
+            state,
+            min_price,
+            max_price,
+            property_types or property_type,
         )
 
         # Build query parameters
@@ -304,7 +315,14 @@ async def search_properties(
             params["min_bathrooms"] = min_bathrooms
         if max_bathrooms is not None:
             params["max_bathrooms"] = max_bathrooms
-        if property_type:
+        if property_types:
+            unique_types: List[str] = []
+            for ptype in property_types:
+                if ptype and ptype not in unique_types:
+                    unique_types.append(ptype)
+            if unique_types:
+                params["property_type__in"] = ",".join(unique_types)
+        elif property_type:
             params["property_type"] = property_type
         if min_sqft is not None:
             params["min_sqft"] = min_sqft

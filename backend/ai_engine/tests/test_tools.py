@@ -23,6 +23,12 @@ from backend.ai_engine.tools.property_tools import (
     get_property_market_summary,
 )
 
+from backend.ai_engine.nodes.property_search import (
+    search_properties_node,
+    _parse_property_text_response,
+)
+from backend.ai_engine.graphs.state import create_initial_state
+
 from backend.ai_engine.tools.database_tools import (
     fetch_user_preferences,
     save_search_history,
@@ -107,11 +113,11 @@ class TestPropertyTools:
 
         # Assertions
         assert "🏠 **Property Search Results**" in result
-        assert "📊 **Total Properties Found:** 1" in result
+        assert "(1 of 1 total)" in result
         assert "MLS #123456" in result
         assert "$450,000" in result
         assert "Austin" in result
-        assert "3 bed | 2.5 bath" in result
+        assert "🏡 **Details:** 3 bed" in result
 
     @patch("backend.ai_engine.tools.property_tools.httpx.AsyncClient")
     @pytest.mark.asyncio
@@ -129,8 +135,8 @@ class TestPropertyTools:
         result = await search_properties(city="NonexistentCity")
 
         # Assertions
-        assert "❌ **No Properties Found**" in result
-        assert "Try expanding your search criteria" in result
+        assert "🔍 No properties found matching your criteria" in result
+        assert "Try adjusting your search filters" in result
 
     @patch("backend.ai_engine.tools.property_tools.httpx.AsyncClient")
     @pytest.mark.asyncio
@@ -147,6 +153,43 @@ class TestPropertyTools:
         # Assertions
         assert "❌ **Search Error:**" in result
         assert "API Error" in result
+
+    @patch("backend.ai_engine.tools.property_tools.httpx.AsyncClient")
+    @pytest.mark.asyncio
+    async def test_search_properties_uses_property_type_in(self, mock_client, mock_api_response):
+        """Ensure property_type__in filter is sent when multiple types provided."""
+        mock_response = AsyncMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = mock_api_response
+        client_instance = mock_client.return_value.__aenter__.return_value
+        client_instance.get.return_value = mock_response
+
+        result = await search_properties(property_types=["Detached", "Townhouse", "Detached"])
+
+        assert "property_type__in" in client_instance.get.call_args.kwargs["params"]
+        assert (
+            client_instance.get.call_args.kwargs["params"]["property_type__in"]
+            == "Detached,Townhouse"
+        )
+        assert "property_type" not in client_instance.get.call_args.kwargs["params"]
+        assert "🏠 **Property Search Results**" in result
+
+    def test_parse_property_text_response_handles_non_zero_results(self):
+        """Ensure parser does not treat '20 results' as zero results."""
+        sample_text = (
+            "🏠 **Property Search Results** (20 of 35 total)\n"
+            "📊 **Search Criteria:** city=Toronto, min_bedrooms=3\n\n"
+            "**Matching Properties:**\n\n"
+            "**1.** 🏠 **Detached** - MLS #MLS-ON-000001\n"
+            "💰 **Price:** $999,000\n"
+            "📍 **Location:** 123 Sample St, Toronto, Ontario\n"
+            "🏡 **Details:** 3 bed | 2 bath | 1500 sqft\n"
+        )
+
+        parsed = _parse_property_text_response(sample_text)
+
+        assert len(parsed) == 1
+        assert parsed[0]["mls_number"] == "MLS-ON-000001"
 
     @patch("backend.ai_engine.tools.property_tools.httpx.AsyncClient")
     @pytest.mark.asyncio
@@ -626,6 +669,40 @@ class TestErrorHandling:
 
             # Should handle gracefully
             assert isinstance(result, str)
+
+
+class TestPropertySearchNode:
+    """Tests for property search workflow node."""
+
+    @pytest.mark.asyncio
+    async def test_property_search_node_normalizes_property_types(self, monkeypatch):
+        """Ensure property search node maps generic types to dataset canonical list."""
+
+        captured_params: Dict[str, Any] = {}
+
+        async def fake_ainvoke(params: Dict[str, Any]) -> str:
+            nonlocal captured_params
+            captured_params = params
+            return "🔍 No properties found matching your criteria. Try adjusting your search filters."
+
+        monkeypatch.setattr(
+            search_properties,
+            "ainvoke",
+            AsyncMock(side_effect=fake_ainvoke),
+        )
+
+        state = create_initial_state("Find me a house in Toronto", platform="test")
+        state["intent"] = "search"
+        state["search_params"] = {"city": "Toronto", "property_type": "house"}
+
+        updated_state = await search_properties_node(state)
+
+        assert captured_params["property_types"] == ["Detached", "Semi-Detached"]
+        assert updated_state["search_params"]["property_types"] == [
+            "Detached",
+            "Semi-Detached",
+        ]
+        assert captured_params["city"] == "Toronto"
 
 
 if __name__ == "__main__":
