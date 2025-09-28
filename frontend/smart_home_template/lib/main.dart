@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/page_template.dart';
 import 'widgets/app_button.dart';
@@ -6,6 +7,7 @@ import 'widgets/app_card.dart';
 import 'pages/mobile_test_page.dart';
 import 'pages/login_page.dart';
 import 'pages/profile_page.dart';
+import 'providers/app_providers.dart';
 import 'services/auth_service.dart';
 import 'services/theme_service.dart';
 
@@ -23,28 +25,25 @@ void main() async {
   await AuthService.instance.initialize();
   await ThemeService.instance.initialize();
   
-  runApp(const SmartHomeTemplateApp());
+  runApp(const ProviderScope(child: SmartHomeTemplateApp()));
 }
 
 /// Root application widget
 /// Configures the overall app theme and routing
-class SmartHomeTemplateApp extends StatelessWidget {
+class SmartHomeTemplateApp extends ConsumerWidget {
   const SmartHomeTemplateApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: ThemeService.instance,
-      builder: (context, child) {
-        return MaterialApp(
-          title: 'Smart Home Template',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: ThemeService.instance.themeMode,
-          home: const MobileTestPage(),
-        );
-      },
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeService = ref.watch(themeServiceProvider);
+
+    return MaterialApp(
+      title: 'Smart Home Template',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeService.themeMode,
+      home: const MobileTestPage(),
     );
   }
 }

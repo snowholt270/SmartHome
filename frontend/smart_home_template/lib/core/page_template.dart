@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/app_providers.dart';
 import '../services/auth_service.dart';
 import '../services/theme_service.dart';
 import '../pages/login_page.dart';
@@ -135,7 +137,7 @@ class _PageTemplateState extends State<PageTemplate> {
 
 /// Default header widget for pages
 /// Contains navigation and branding elements
-class AppHeader extends StatelessWidget {
+class AppHeader extends ConsumerWidget {
   /// Title text for the header
   final String? title;
   
@@ -157,7 +159,10 @@ class AppHeader extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeService = ref.watch(themeServiceProvider);
+    final authService = ref.read(authServiceProvider);
+
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
@@ -219,14 +224,14 @@ class AppHeader extends StatelessWidget {
                       animation: ThemeService.instance,
                       builder: (context, child) {
                         return IconButton(
-                          onPressed: () => ThemeService.instance.toggleTheme(),
+                          onPressed: () => themeService.toggleTheme(),
                           icon: Icon(
-                            ThemeService.instance.isDarkMode 
+                            themeService.isDarkMode 
                                 ? Icons.light_mode_outlined 
                                 : Icons.dark_mode_outlined,
                             color: Theme.of(context).iconTheme.color,
                           ),
-                          tooltip: ThemeService.instance.isDarkMode 
+                          tooltip: themeService.isDarkMode 
                               ? 'Switch to Light Mode' 
                               : 'Switch to Dark Mode',
                         );
@@ -240,7 +245,7 @@ class AppHeader extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      onPressed: () => _handleAccountButton(context),
+                      onPressed: () => _handleAccountButton(context, authService),
                       icon: Icon(
                         Icons.account_circle_outlined,
                         color: Theme.of(context).iconTheme.color,
@@ -256,8 +261,8 @@ class AppHeader extends StatelessWidget {
   }
 
   /// Handle account button press - navigate to login or profile
-  void _handleAccountButton(BuildContext context) {
-    if (AuthService.instance.isLoggedIn) {
+  void _handleAccountButton(BuildContext context, AuthService authService) {
+    if (authService.isLoggedIn) {
       // User is logged in, navigate to profile page
       Navigator.of(context).push(
         MaterialPageRoute(
@@ -272,7 +277,7 @@ class AppHeader extends StatelessWidget {
         ),
       );
     }
-  }
+   }
 }
 
 /// Default footer widget for pages
