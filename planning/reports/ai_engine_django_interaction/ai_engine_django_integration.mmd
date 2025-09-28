@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    participant User as Home Buyer (Client)
+    box rgba(73,155,234,0.15) Django Backend
+        participant DjangoAPI as Chat Endpoint<br/>(/chat/message/)
+        participant ChatService as ChatService & Session Logic
+    end
+    box rgba(250,192,61,0.15) AI Engine (FastAPI)
+        participant AIChat as AI Engine Endpoint<br/>(/ai/chat)
+        participant Workflow as LangGraph Workflow & Tools
+    end
+    box rgba(120,200,120,0.15) Django Data APIs
+        participant ListingsAPI as Listings Service<br/>(/listing/...)
+        participant InternalAPI as Internal API<br/>(/internal-api/...)
+    end
+
+    User->>DjangoAPI: POST /chat/message<br/>user question
+    DjangoAPI->>ChatService: Validate session<br/>build conversation context
+    ChatService->>AIChat: POST /ai/chat<br/>message, history, context
+    AIChat->>Workflow: Run parsing & intent detection
+    Workflow-->>ListingsAPI: Fetch property data<br/>via property_tools
+    Workflow-->>InternalAPI: Fetch preferences/history<br/>via database_tools
+    Workflow-->>AIChat: Compose AI-friendly reply
+    AIChat-->>ChatService: JSON response<br/>reply + suggestions
+    ChatService-->>DjangoAPI: Persist message, format payload
+    DjangoAPI-->>User: 200 OK<br/>AI answer returned

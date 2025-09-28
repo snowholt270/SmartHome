@@ -55,7 +55,8 @@ INSTALLED_APPS = [
     "internal_api",  # Internal API for AI Engine communication
     "chat",  # User-facing chat API for AI interaction
     "drf_spectacular",  # API schema generation
-    "logmanagment"
+    "logmanagment",
+    "debug_toolbar",
 
 ]
 
@@ -69,6 +70,7 @@ MIDDLEWARE = [
     # 'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'debug_toolbar.middleware.DebugToolbarMiddleware',
 ]
 
 ROOT_URLCONF = 'smarthome.urls'
@@ -353,3 +355,8 @@ LOGGING = {
 }
 
 
+DEBUG_TOOLBAR_CONFIG = {
+    "SHOW_TOOLBAR_CALLBACK": lambda request: True,  # Always show toolbar
+    "RESULTS_CACHE_SIZE": 50,
+    "SHOW_COLLAPSED": True,
+}
