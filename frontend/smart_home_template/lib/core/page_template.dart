@@ -280,12 +280,14 @@ class AppHeader extends ConsumerWidget {
       // User is logged in, navigate to profile page
       Navigator.of(
         context,
-      ).push(MaterialPageRoute(builder: (context) => const ProfilePage()));
+    ).push(MaterialPageRoute<void>(
+      builder: (context) => const ProfilePage()));
     } else {
       // User is not logged in, navigate to login page
       Navigator.of(
         context,
-      ).push(MaterialPageRoute(builder: (context) => const LoginPage()));
+    ).push(MaterialPageRoute<void>(
+      builder: (context) => const LoginPage()));
     }
   }
 }
