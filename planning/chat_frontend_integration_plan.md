@@ -104,3 +104,10 @@
 - Defined `ChatState` with explicit flags (`isLoading`, `isSending`, `isHistoryLoading`, `isRateLimited`) and immutable message collections to simplify UI rendering and avoid repeated JSON handling.
 - Added structured error pathways for rate limiting and session expiry, allowing the UI to surface actionable feedback and reset flow when tokens are invalidated.
 - Wired providers in `lib/providers/app_providers.dart`, including `chatServiceProvider` and `chatControllerProvider`, and registered a listener so the controller responds immediately to auth transitions without duplicating logic in widgets.
+
+## Step 4 Reference: Chat Experience UI
+
+- Replaced the placeholder page with `HomeChatPage` (`lib/pages/home_chat_page.dart`) delivering a ChatGPT-style interface: conversation header, scrollable transcript, contextual banners, and action chips for quick prompts while keeping the existing sidebar/header framework from `PageTemplate`.
+- Introduced reusable widgets `ChatMessageBubble` and `ChatMessageComposer` under `lib/widgets/` to avoid duplicating styling logic for message rendering and composer behaviour.
+- Added empty-state guidance that keeps the transcript blank until the first user message, aligning with the clarified requirement while still encouraging engagement through suggestion chips.
+- Hooked the page into Riverpod by consuming `chatControllerProvider`, reflecting live status flags (loading, sending, rate limit) and providing a "start new conversation" affordance that resets both session tokens and local history.

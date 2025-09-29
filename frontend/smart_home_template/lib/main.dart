@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config/environment_config.dart';
 import 'core/theme/app_theme.dart';
-import 'pages/mobile_test_page.dart';
+import 'pages/home_chat_page.dart';
 import 'providers/app_providers.dart';
 
 /// Main entry point for the Smart Home Template application
@@ -46,7 +46,7 @@ class SmartHomeTemplateApp extends ConsumerWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeState.themeMode,
-      home: const MobileTestPage(),
+  home: const HomeChatPage(),
     );
   }
 }
