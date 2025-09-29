@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 /// Indicates the build environment the app is currently targeting.
 enum AppEnvironment { development, staging, production }
 
@@ -80,7 +78,7 @@ class EnvironmentConfig {
   }
 
   /// Human-friendly environment label.
-  String get environmentName => describeEnum(environment);
+  String get environmentName => environment.name;
 
   bool get isDevelopment => environment == AppEnvironment.development;
   bool get isStaging => environment == AppEnvironment.staging;

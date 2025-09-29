@@ -95,16 +95,16 @@ class AppColors {
 
   // Color Variants with Opacity
   /// Primary color with 10% opacity
-  static Color get primaryLight => primary.withOpacity(0.1);
+  static Color get primaryLight => primary.withValues(alpha: 0.1);
   
   /// Primary color with 20% opacity
-  static Color get primaryMedium => primary.withOpacity(0.2);
+  static Color get primaryMedium => primary.withValues(alpha: 0.2);
   
   /// Secondary color with 10% opacity
-  static Color get secondaryLight => secondary.withOpacity(0.1);
+  static Color get secondaryLight => secondary.withValues(alpha: 0.1);
   
   /// Accent color with 10% opacity
-  static Color get accentLight => accent.withOpacity(0.1);
+  static Color get accentLight => accent.withValues(alpha: 0.1);
 
   // Gradient Colors
   /// Primary gradient colors

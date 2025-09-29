@@ -110,10 +110,9 @@ class AppSpacing {
     final mobile = mobileMultiplier ?? 0.75;
     final tablet = tabletMultiplier ?? 1.0;
     final desktop = desktopMultiplier ?? 1.25;
-    
-    // For now, return base spacing
-    // This can be enhanced with MediaQuery context later
-    return baseSpacing;
+    final averageMultiplier = (mobile + tablet + desktop) / 3;
++
++    return baseSpacing * averageMultiplier;
   }
 
   // Spacing utilities

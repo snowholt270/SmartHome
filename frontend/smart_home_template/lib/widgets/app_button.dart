@@ -200,7 +200,7 @@ class AppButton extends StatelessWidget {
       backgroundColor: backgroundColor ?? (isEnabled ? AppColors.primary : AppColors.lightGray),
       foregroundColor: textColor ?? (isEnabled ? AppColors.white : AppColors.darkGray),
       elevation: isEnabled ? 2 : 0,
-      shadowColor: AppColors.primary.withOpacity(0.3),
+      shadowColor: AppColors.primary.withValues(alpha: 0.3),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadius ?? AppSpacing.radiusMedium),
       ),
@@ -214,7 +214,7 @@ class AppButton extends StatelessWidget {
       backgroundColor: backgroundColor ?? (isEnabled ? AppColors.secondary : AppColors.lightGray),
       foregroundColor: textColor ?? (isEnabled ? AppColors.white : AppColors.darkGray),
       elevation: isEnabled ? 2 : 0,
-      shadowColor: AppColors.secondary.withOpacity(0.3),
+      shadowColor: AppColors.secondary.withValues(alpha: 0.3),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadius ?? AppSpacing.radiusMedium),
       ),

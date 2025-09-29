@@ -11,25 +11,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:smart_home_template/config/environment_config.dart';
+import 'package:smart_home_template/core/page_template.dart';
 import 'package:smart_home_template/main.dart';
 import 'package:smart_home_template/providers/app_providers.dart';
 
 void main() {
-  final binding = TestWidgetsFlutterBinding.ensureInitialized()
-      as TestWidgetsFlutterBinding;
-
   setUp(() {
-    binding.window.physicalSizeTestValue = const Size(1280, 720);
-    binding.window.devicePixelRatioTestValue = 1.0;
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(<String, Object?>{});
   });
 
-  tearDown(() {
-    binding.window.clearPhysicalSizeTestValue();
-    binding.window.clearDevicePixelRatioTestValue();
-  });
+  testWidgets('SmartHomeTemplateApp builds with provider overrides', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-  testWidgets('SmartHomeTemplateApp builds', (WidgetTester tester) async {
     final prefs = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
@@ -42,9 +40,48 @@ void main() {
       ),
     );
 
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.byType(MaterialApp), findsOneWidget);
     expect(find.textContaining('Smart Home'), findsWidgets);
+  });
+
+  testWidgets('PageTemplate shows overlay sidebar on mobile viewport', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: PageTemplate(content: Center(child: Text('Body content'))),
+        ),
+      ),
+    );
+
+    await tester.pump();
+
+    expect(find.byType(AppSidebar), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byType(AppSidebar),
+      findsOneWidget,
+      reason: 'Overlay sidebar should open on mobile',
+    );
+
+    await tester.tap(find.byType(GestureDetector).last);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byType(AppSidebar),
+      findsNothing,
+      reason: 'Overlay sidebar should close when backdrop tapped',
+    );
   });
 }

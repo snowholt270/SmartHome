@@ -121,7 +121,7 @@ class _PageTemplateState extends State<PageTemplate> {
                     bottom: 0,
                     width: layout.overlaySidebarWidth,
                     child: Container(
-                      color: Theme.of(context).colorScheme.background,
+                      color: Theme.of(context).colorScheme.surface,
                       child: widget.sidebar ?? const AppSidebar(),
                     ),
                   ),
@@ -131,7 +131,9 @@ class _PageTemplateState extends State<PageTemplate> {
                   Positioned.fill(
                     child: GestureDetector(
                       onTap: () => setState(() => _isSidebarOpen = false),
-                      child: Container(color: Colors.black.withOpacity(0.45)),
+                      child: Container(
+                        color: Colors.black.withValues(alpha: 0.45),
+                      ),
                     ),
                   ),
               ],
@@ -188,7 +190,7 @@ class AppHeader extends ConsumerWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).shadowColor.withOpacity(0.05),
+            color: Theme.of(context).shadowColor.withValues(alpha: 0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -319,7 +321,10 @@ class AppFooter extends StatelessWidget {
             Text(
               '© 2024 Smart Home Template',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.6),
               ),
             ),
 
@@ -349,7 +354,10 @@ class AppFooter extends StatelessWidget {
       child: Text(
         text,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+          color: Theme.of(context)
+              .colorScheme
+              .onSurface
+              .withValues(alpha: 0.6),
           decoration: TextDecoration.underline,
         ),
       ),
@@ -417,9 +425,10 @@ class AppSidebar extends StatelessWidget {
                 'Property Buying Process',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withOpacity(0.8),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.8),
                 ),
               ),
               const SizedBox(height: 12),
@@ -516,7 +525,7 @@ class AppSidebar extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(12.0),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceVariant,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(8.0),
             ),
             child: Row(
@@ -547,7 +556,7 @@ class AppSidebar extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(
                             context,
-                          ).colorScheme.onSurfaceVariant.withOpacity(0.7),
+                          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                         ),
                       ),
                     ],
@@ -579,7 +588,10 @@ class AppSidebar extends StatelessWidget {
               Icon(
                 icon,
                 size: 20,
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.7),
               ),
               const SizedBox(width: 12),
               Text(
@@ -607,9 +619,15 @@ class AppSidebar extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8.0),
-          color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.2),
+          color: Theme.of(context)
+              .colorScheme
+              .surfaceContainerHighest
+              .withValues(alpha: 0.2),
           border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withOpacity(0.1),
+            color: Theme.of(context)
+                .colorScheme
+                .outline
+                .withValues(alpha: 0.1),
             width: 1.0,
           ),
         ),
@@ -622,12 +640,16 @@ class AppSidebar extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primary
+                      .withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16.0),
                   border: Border.all(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.primary.withOpacity(0.3),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .primary
+                        .withValues(alpha: 0.3),
                     width: 1.0,
                   ),
                 ),
@@ -647,17 +669,19 @@ class AppSidebar extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(6.0),
                 decoration: BoxDecoration(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withOpacity(0.05),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(6.0),
                 ),
                 child: Icon(
                   icon,
                   size: 18,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withOpacity(0.5),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.5),
                 ),
               ),
               const SizedBox(width: 12),
@@ -669,9 +693,10 @@ class AppSidebar extends StatelessWidget {
                     Text(
                       text,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withOpacity(0.8),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.8),
                         fontWeight: FontWeight.w500,
                         fontSize: 13,
                       ),
@@ -680,9 +705,10 @@ class AppSidebar extends StatelessWidget {
                     Text(
                       status,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primary.withOpacity(0.8),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .withValues(alpha: 0.8),
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -695,7 +721,10 @@ class AppSidebar extends StatelessWidget {
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primary
+                      .withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(4.0),
                 ),
               ),

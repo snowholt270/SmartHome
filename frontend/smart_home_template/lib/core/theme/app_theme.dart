@@ -30,13 +30,11 @@ class AppTheme {
         secondary: AppColors.secondary,
         tertiary: AppColors.accent,
         surface: AppColors.veryLightGray,
-        background: AppColors.white,
         error: AppColors.error,
         onPrimary: AppColors.white,
         onSecondary: AppColors.white,
         onTertiary: AppColors.darkSlate,
         onSurface: AppColors.darkSlate,
-        onBackground: AppColors.darkSlate,
         onError: AppColors.white,
       ),
       
@@ -57,7 +55,7 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.white,
         elevation: 2,
-        shadowColor: AppColors.darkSlate.withOpacity(0.1),
+        shadowColor: AppColors.darkSlate.withValues(alpha: 0.1),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMedium),
         ),
@@ -70,7 +68,7 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.white,
           elevation: 2,
-          shadowColor: AppColors.primary.withOpacity(0.3),
+          shadowColor: AppColors.primary.withValues(alpha: 0.3),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMedium),
           ),
@@ -125,7 +123,7 @@ class AppTheme {
         contentPadding: AppSpacing.inputPadding,
         labelStyle: AppTypography.label,
         hintStyle: AppTypography.bodyMedium.copyWith(
-          color: AppColors.darkGray.withOpacity(0.6),
+          color: AppColors.darkGray.withValues(alpha: 0.6),
         ),
       ),
       
@@ -178,29 +176,29 @@ class AppTheme {
       
       // Switch Theme
       switchTheme: SwitchThemeData(
-        thumbColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) {
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
             return AppColors.primary;
           }
           return AppColors.lightGray;
         }),
-        trackColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) {
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
             return AppColors.primaryLight;
           }
-          return AppColors.lightGray.withOpacity(0.5);
+          return AppColors.lightGray.withValues(alpha: 0.5);
         }),
       ),
       
       // Checkbox Theme
       checkboxTheme: CheckboxThemeData(
-        fillColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) {
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
             return AppColors.primary;
           }
           return AppColors.transparent;
         }),
-        checkColor: MaterialStateProperty.all(AppColors.white),
+        checkColor: WidgetStateProperty.all(AppColors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
         ),
@@ -208,8 +206,8 @@ class AppTheme {
       
       // Radio Theme
       radioTheme: RadioThemeData(
-        fillColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) {
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
             return AppColors.primary;
           }
           return AppColors.lightGray;
@@ -232,13 +230,11 @@ class AppTheme {
         secondary: AppColors.secondary,
         tertiary: AppColors.accent,
         surface: AppColors.darkSurface,
-        background: AppColors.darkBackground,
         error: AppColors.error,
         onPrimary: AppColors.white,
         onSecondary: AppColors.white,
         onTertiary: AppColors.lightText,
         onSurface: AppColors.lightText,
-        onBackground: AppColors.lightText,
         onError: AppColors.white,
       ),
       
@@ -259,7 +255,7 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.darkCard,
         elevation: 4,
-        shadowColor: AppColors.black.withOpacity(0.3),
+        shadowColor: AppColors.black.withValues(alpha: 0.3),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMedium),
         ),
@@ -272,7 +268,7 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.white,
           elevation: 2,
-          shadowColor: AppColors.primary.withOpacity(0.3),
+          shadowColor: AppColors.primary.withValues(alpha: 0.3),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMedium),
           ),
@@ -327,7 +323,7 @@ class AppTheme {
         contentPadding: AppSpacing.inputPadding,
         labelStyle: AppTypography.label.copyWith(color: AppColors.lightTextSecondary),
         hintStyle: AppTypography.bodyMedium.copyWith(
-          color: AppColors.lightTextSecondary.withOpacity(0.6),
+          color: AppColors.lightTextSecondary.withValues(alpha: 0.6),
         ),
       ),
       
@@ -380,29 +376,29 @@ class AppTheme {
       
       // Switch Theme
       switchTheme: SwitchThemeData(
-        thumbColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) {
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
             return AppColors.primary;
           }
           return AppColors.darkBorder;
         }),
-        trackColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) {
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
             return AppColors.primaryLight;
           }
-          return AppColors.darkBorder.withOpacity(0.5);
+          return AppColors.darkBorder.withValues(alpha: 0.5);
         }),
       ),
       
       // Checkbox Theme
       checkboxTheme: CheckboxThemeData(
-        fillColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) {
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
             return AppColors.primary;
           }
           return AppColors.transparent;
         }),
-        checkColor: MaterialStateProperty.all(AppColors.white),
+        checkColor: WidgetStateProperty.all(AppColors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
         ),
@@ -410,8 +406,8 @@ class AppTheme {
       
       // Radio Theme
       radioTheme: RadioThemeData(
-        fillColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) {
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
             return AppColors.primary;
           }
           return AppColors.darkBorder;

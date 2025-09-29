@@ -5,6 +5,8 @@ A comprehensive Flutter template with ChatGPT-style layout, class-based architec
 ## 🎯 Features
 
 - **ChatGPT-Style Layout**: Modern layout with top header, left sidebar, main content, and bottom footer
+- **Riverpod Architecture**: Provider-driven services, controllers, and environment overrides for testability
+- **Centralized Responsive Metrics**: Shared layout breakpoints and padding via `core/responsive/`
 - **Class-based Architecture**: All components are class-based for easy modification
 - **Multi-platform Support**: Android, iOS, and Web
 - **Responsive Design**: Sidebar hidden on mobile, visible on web
@@ -16,13 +18,24 @@ A comprehensive Flutter template with ChatGPT-style layout, class-based architec
 
 ```
 lib/
+├── config/
+│   └── environment_config.dart # Environment-specific URLs and timeouts
 ├── core/
 │   ├── page_template.dart      # Main template class for all pages
+│   ├── responsive/             # Layout breakpoints and metrics
 │   └── theme/
 │       ├── app_colors.dart     # Color system
 │       ├── app_typography.dart # Typography system
 │       ├── app_spacing.dart    # Spacing system
 │       └── app_theme.dart      # Theme configuration
+├── providers/
+│   └── app_providers.dart      # Riverpod provider wiring
+├── services/
+│   ├── auth_service.dart       # Auth API interactions
+│   └── theme_service.dart      # Theme persistence helpers
+├── state/
+│   ├── auth_controller.dart    # Auth state notifier
+│   └── theme_controller.dart   # Theme state notifier
 ├── widgets/
 │   ├── app_button.dart         # Button component
 │   └── app_card.dart           # Card component
@@ -176,21 +189,21 @@ flutter build ios --release
 ## 🎯 Layout Structure
 
 ### ChatGPT-Style Layout
-1. **Top Header**: Narrow bar (60px height)
+1. **Top Header**: Adaptive height (56–80px via layout metrics)
    - Navigation and branding
    - Menu button for mobile sidebar
    - Customizable title, leading, and actions
 
-2. **Left Sidebar**: 1/5 of screen width
+2. **Left Sidebar**: Responsive width driven by `PageLayoutMetrics`
    - Navigation menu and options
    - Hidden on mobile (overlay when menu pressed)
    - Always visible on web/desktop
 
-3. **Main Content**: Flexible area
+3. **Main Content**: Flexible area with max-width constraints
    - Your page content
    - Scrollable if needed
 
-4. **Bottom Footer**: Information bar (50px height)
+4. **Bottom Footer**: Adaptive height (56–64px)
    - Copyright information
    - Links (About Us, Contact, Website)
 
@@ -231,6 +244,30 @@ class MyCustomWidget extends StatelessWidget {
 }
 ```
 
+## 🧩 Riverpod & Configuration
+
+- `ProviderScope` bootstraps the app in `main.dart`, wiring `sharedPreferencesProvider`, `environmentConfigProvider`, and controller providers.
+- Override providers per environment or test:
+
+```dart
+void main() async {
+  final prefs = await SharedPreferences.getInstance();
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        environmentConfigProvider.overrideWithValue(EnvironmentConfig.production()),
+      ],
+      child: const SmartHomeTemplateApp(),
+    ),
+  );
+}
+```
+
+- Controllers (`AuthController`, `ThemeController`) expose typed state models so widgets can `ref.watch` without manual `setState` plumbing.
+- Responsive helpers live under `core/responsive/` and can be accessed with `context.pageLayoutMetrics` for consistent spacing and breakpoints.
+
 ## 📚 Documentation
 
 All classes and functions include comprehensive documentation:
@@ -267,6 +304,18 @@ flutter build apk --release
 # iOS
 flutter build ios --release
 ```
+
+## 🧪 Testing & Quality
+
+```bash
+# Run Riverpod-aware widget and unit tests
+flutter test
+
+# Run analyzer with lints and deprecation checks
+flutter analyze
+```
+
+> Tests use provider overrides and mock `SharedPreferences`; run them before submitting changes to ensure responsive layouts render across breakpoints.
 
 ## 📝 License
 

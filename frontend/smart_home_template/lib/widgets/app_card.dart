@@ -107,7 +107,7 @@ class AppCard extends StatelessWidget {
       boxShadow: elevation != null && elevation! > 0
           ? [
               BoxShadow(
-                color: shadowColor ?? AppColors.darkSlate.withOpacity(0.1),
+                color: shadowColor ?? AppColors.darkSlate.withValues(alpha: 0.1),
                 blurRadius: elevation! * 2,
                 offset: Offset(0, elevation!),
               ),
@@ -190,7 +190,7 @@ class AppCardWithHeader extends StatelessWidget {
             width: double.infinity,
             padding: AppSpacing.all(AppSpacing.lg),
             decoration: BoxDecoration(
-              color: headerBackgroundColor ?? Theme.of(context).primaryColor.withOpacity(0.1),
+              color: headerBackgroundColor ?? Theme.of(context).primaryColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(borderRadius ?? AppSpacing.radiusMedium),
                 topRight: Radius.circular(borderRadius ?? AppSpacing.radiusMedium),
@@ -215,7 +215,7 @@ class AppCardWithHeader extends StatelessWidget {
                         Text(
                           subtitle!,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: headerTextColor?.withOpacity(0.7),
+                            color: headerTextColor?.withValues(alpha: 0.7),
                           ),
                         ),
                       ],
@@ -326,7 +326,7 @@ class AppMetricCard extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: labelColor ?? Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7),
+              color: labelColor ?? Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
             ),
           ),
         ],
@@ -343,7 +343,7 @@ class AppMetricCard extends StatelessWidget {
     return Container(
       padding: AppSpacing.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: trendColor.withOpacity(0.1),
+  color: trendColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
       ),
       child: Row(
