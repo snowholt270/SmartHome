@@ -97,3 +97,10 @@
 - Added chat models under `lib/models/chat/` for sessions, messages, and send responses; they normalise backend payloads and shield the UI from raw JSON.
 - Persisted session tokens in `SharedPreferences` with separate keys for anonymous and authenticated flows, enabling the controller to honour the persistence rules defined in Step 1.
 - Exposed helpers for creating, fetching, deactivating sessions, sending messages, retrieving history, and managing stored tokens, ready for Riverpod orchestration in Step 3.
+
+## Step 3 Reference: Chat State Management
+
+- Created `ChatController` (`lib/state/chat_controller.dart`) that coordinates lazy session creation, message sending, history retrieval, and reacts to authentication changes to honour the persistence policy (fresh anonymous sessions, reusable authenticated sessions).
+- Defined `ChatState` with explicit flags (`isLoading`, `isSending`, `isHistoryLoading`, `isRateLimited`) and immutable message collections to simplify UI rendering and avoid repeated JSON handling.
+- Added structured error pathways for rate limiting and session expiry, allowing the UI to surface actionable feedback and reset flow when tokens are invalidated.
+- Wired providers in `lib/providers/app_providers.dart`, including `chatServiceProvider` and `chatControllerProvider`, and registered a listener so the controller responds immediately to auth transitions without duplicating logic in widgets.
