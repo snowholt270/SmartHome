@@ -16,6 +16,7 @@ import asyncio
 import json
 import time
 from contextlib import asynccontextmanager
+from textwrap import dedent
 from typing import Dict, Any, Optional, List
 
 import structlog
@@ -818,6 +819,15 @@ class ChatProcessResponse(BaseModel):
     timestamp: float
 
 
+def _safe_serialize_for_prompt(data: Any) -> str:
+    """Serialize prompt context safely without raising serialization errors."""
+
+    try:
+        return json.dumps(data, ensure_ascii=False, default=str)
+    except Exception:  # noqa: BLE001 - ensure prompt serialization never raises
+        return str(data)
+
+
 @app.post("/api/search-properties", response_model=PropertySearchResponse)
 async def search_properties_endpoint(
     request: PropertySearchRequest, request_id: str = Depends(get_request_id)
@@ -940,55 +950,102 @@ async def process_chat_endpoint(
         actions_taken = []
         data_retrieved = {}
 
+        intent = (
+            request.context.get("intent_hint")
+            if request.context and isinstance(request.context, dict)
+            else "general"
+        )
+        if intent:
+            data_retrieved["intent_hint"] = intent
+
         # This is a simplified implementation
         # In a full implementation, you'd use LangGraph to orchestrate the AI workflow
 
-        # 1. Analyze user intent (placeholder for AI analysis)
-        # This would use an LLM to understand the user's intent
-        intent = "property_search"  # Simplified
+        # 1. Gather any existing session context so the AI can decide how to respond
+        if request.context:
+            data_retrieved["session_context"] = request.context
 
-        # 2. Fetch user context
-        if intent == "property_search":
-            # Get user preferences
+        # 2. Proactively fetch useful personalization data so the AI can reference it
+        try:
             user_prefs = await fetch_user_preferences.ainvoke(
                 {"user_id": request.user_id}
             )
+            data_retrieved["user_preferences"] = user_prefs
             actions_taken.append("Retrieved user preferences")
+        except Exception as fetch_error:
+            logger.warning(
+                "Failed to fetch user preferences",
+                request_id=request_id,
+                user_id=request.user_id,
+                error=str(fetch_error),
+            )
 
-            # Get search history for context
+        try:
             search_history = await get_search_history.ainvoke(
                 {"user_id": request.user_id, "limit": 5}
             )
-            actions_taken.append("Retrieved search history")
-
-            data_retrieved["user_preferences"] = user_prefs
             data_retrieved["search_history"] = search_history
+            actions_taken.append("Retrieved search history")
+        except Exception as history_error:
+            logger.warning(
+                "Failed to fetch search history",
+                request_id=request_id,
+                user_id=request.user_id,
+                error=str(history_error),
+            )
 
         # 3. Generate AI response (placeholder)
         # This would use the AI model to generate a natural language response
         model_manager = await get_model_manager()
 
-        ai_prompt = f"""
-        User message: {request.message}
-        
-        User context: {data_retrieved}
-        
-        Generate a helpful response for this property search inquiry.
-        Be conversational, helpful, and provide specific property recommendations when possible.
-        """
+        history_excerpt = (
+            request.conversation_history[-5:]
+            if request.conversation_history
+            else []
+        )
+
+        history_json = _safe_serialize_for_prompt(history_excerpt)
+        context_json = _safe_serialize_for_prompt(data_retrieved)
+        ai_prompt = dedent(
+            f"""
+            You are the SmartHome virtual concierge who assists customers with home and
+            real estate needs.
+
+            Customer message: {request.message!r}
+            Conversation history (most recent entries): {history_json}
+            Known context: {context_json}
+
+            Guidelines:
+            1. Greet the customer warmly and acknowledge any small-talk or general requests.
+            2. If the message is not about real estate yet, invite them to share their goals
+               instead of refusing to help.
+            3. When housing, service, or market needs are mentioned, offer helpful next steps
+               or clarifying questions.
+            4. Keep responses concise (under 120 words), upbeat, and professional.
+            5. Always offer further assistance related to buying, renting, or exploring
+               neighborhoods.
+            6. If guard_warnings are present in the context, address them gently in your
+               reply and steer the conversation safely.
+            """
+        ).strip()
 
         ai_response = await model_manager.generate_response(
             prompt=ai_prompt,
-            system_message="You are a helpful real estate assistant for SmartHome.",
+            system_message=(
+                "You are the SmartHome virtual concierge. You help with real estate, respond "
+                "warmly to greetings, and keep conversations moving without refusing service."
+            ),
+            max_tokens=500,
+            temperature=0.7,
         )
 
         actions_taken.append("Generated AI response")
 
         # 4. Generate suggestions for follow-up
         suggestions = [
-            "Would you like to see more properties in this area?",
-            "Should I save this search for future notifications?",
-            "Would you like to refine your search criteria?",
+            "Tell me about the type of place or neighborhood you're considering.",
+            "Share your budget or timeline so I can tailor some ideas.",
+            "Ask about buying, renting, or market trends - I'm happy to help.",
         ]
 
         response_time = (time.time() - start_time) * 1000

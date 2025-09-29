@@ -24,5 +24,6 @@ Planing:
 
 
 Check the logs:
+Frontend Project: `frontend/smart_home_template`
 Django log: `logs/django_app.log`
 AI Engine log: `logs/ai_engine.log`

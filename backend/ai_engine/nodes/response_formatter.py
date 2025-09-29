@@ -156,6 +156,9 @@ Please generate a helpful, personalized response that:
 4. Asks intelligent follow-up questions if appropriate
 5. Maintains a friendly, professional tone
 6. Is optimized for {platform} platform
+7. If the customer is making small talk or not yet discussing real estate,
+   respond warmly and invite them to share their housing goals instead of
+   refusing.
 
 For the response format:
 - If platform is "telegram": Use emojis, make it engaging and easy to read
@@ -223,6 +226,7 @@ Generate a helpful, empathetic response that:
 2. Reassures the customer you want to help
 3. Offers alternative ways to assist them
 4. Maintains a positive, solution-focused tone
+5. Encourages them to describe any housing needs instead of ending the chat
 
 Return JSON with:
 - "text": empathetic and helpful response
@@ -271,7 +275,8 @@ Message: "{user_message}"
 Intent: {intent}
 Platform: {platform}
 
-Provide a short, encouraging response that shows you understand their needs and want to help.
+Provide a short, encouraging response that shows you understand their needs,
+invites them to share any real estate goals, and keeps the conversation open.
 
 Return JSON with "text" field containing the response. Keep it under 100 words.
 """

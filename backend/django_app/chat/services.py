@@ -437,6 +437,7 @@ class AIIntegrationService:
                     "message_count": session.message_count,
                     "user_preferences": session.get_context("preferences", {}),
                     "search_criteria": session.get_context("search_criteria", {}),
+                    "guard_warnings": session.get_context("guard_warnings", []),
                 },
             }
 

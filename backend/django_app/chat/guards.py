@@ -113,6 +113,14 @@ class ContentFilter:
         r"travel|vacation|holiday|trip",
     ]
 
+    # Simple greetings and small talk we allow to pass through
+    SMALL_TALK_PATTERNS = [
+        r"^\s*(hi|hello|hey|howdy)\b",
+        r"^\s*(good\s+(morning|afternoon|evening))",
+        r"^\s*(how\s+are\s+you|what's\s+up|how\s+is\s+it\s+going)\??\s*$",
+        r"\b(can\s+you\s+help|i\s+need\s+help)\b",
+    ]
+
     def __init__(self):
         """Initialize content filter."""
         self.min_relevance_score = 0.3
@@ -131,29 +139,36 @@ class ContentFilter:
         Returns:
             Tuple of (is_valid, error_message)
         """
-        # Check for blocked patterns
+        guard_notes: List[str] = []
+
+        # Check for blocked patterns and record notes instead of rejecting outright
         is_blocked, block_reason = self._check_blocked_content(message)
-        if is_blocked:
+        if is_blocked and block_reason:
+            note = (
+                "Potentially sensitive content detected: "
+                f"{block_reason}. Please handle carefully."
+            )
+            guard_notes.append(note)
             logger.warning(
-                f"Blocked message in session {session.session_token}: {block_reason}"
-            )
-            return False, f"Message blocked: {block_reason}"
-
-        # Check topic relevance
-        is_relevant, relevance_reason = self._check_topic_relevance(message, session)
-        if not is_relevant:
-            logger.info(
-                f"Off-topic message in session {session.session_token}: {relevance_reason}"
-            )
-            return (
-                False,
-                f"Please keep the conversation focused on real estate. {relevance_reason}",
+                "Sensitive content detected",
+                extra={
+                    "session_token": session.session_token,
+                    "reason": block_reason,
+                },
             )
 
-        # Check message length and quality
+        # Check topic relevance but allow conversation to continue
+        _, relevance_note = self._check_topic_relevance(message, session)
+        if relevance_note:
+            guard_notes.append(relevance_note)
+
+        # Check message quality for AI guidance
         is_quality, quality_reason = self._check_message_quality(message)
-        if not is_quality:
-            return False, quality_reason
+        if not is_quality and quality_reason:
+            guard_notes.append(f"Message quality note: {quality_reason}")
+
+        # Store guard notes for downstream AI prompts
+        session.update_context("guard_warnings", guard_notes)
 
         return True, None
 
@@ -173,15 +188,21 @@ class ContentFilter:
         """Check if message is relevant to real estate."""
         message_lower = message.lower()
 
+        # Allow light greetings and intent discovery without penalties
+        if self._is_allowed_small_talk(message_lower):
+            session.update_context("off_topic_strikes", 0)
+            return True, None
+
+        warning_notes: List[str] = []
+
         # Check for off-topic patterns
-        off_topic_matches = 0
         for pattern in self.OFF_TOPIC_PATTERNS:
             if re.search(pattern, message_lower):
-                off_topic_matches += 1
-
-        # If clearly off-topic, reject
-        if off_topic_matches > 0:
-            return False, "This appears to be about a different topic."
+                warning_notes.append(
+                    "Possible off-topic content detected. Guide the user toward "
+                    "their housing or neighborhood needs."
+                )
+                break
 
         # Check for real estate keywords
         relevance_score = self._calculate_relevance_score(message_lower)
@@ -193,25 +214,27 @@ class ContentFilter:
             min_score = self.min_relevance_score
 
         if relevance_score < min_score:
-            # Check session context for accumulated off-topic strikes
-            off_topic_strikes = session.get_context("off_topic_strikes", 0)
-
-            if off_topic_strikes >= self.max_off_topic_strikes:
-                return (
-                    False,
-                    "Too many off-topic messages. Please focus on real estate.",
-                )
-
-            # Give a warning and increment strikes
-            session.update_context("off_topic_strikes", off_topic_strikes + 1)
-            return (
-                False,
-                "I'm here to help with real estate. Could you ask about properties, buying, selling, or renting?",
+            warning_notes.append(
+                "Low real estate relevance detected. Encourage the customer to share "
+                "their housing goals or property questions."
             )
 
-        # Reset off-topic strikes on relevant message
+        # Reset obsolete off-topic counters to avoid legacy blocks
         session.update_context("off_topic_strikes", 0)
+
+        if warning_notes:
+            return True, " ".join(warning_notes)
+
         return True, None
+
+    def _is_allowed_small_talk(self, message: str) -> bool:
+        """Permit short greetings so the concierge can guide the user."""
+        # Allow if the message is tiny and does not trigger any blocked keywords
+        if len(message.split()) <= 8:
+            for pattern in self.SMALL_TALK_PATTERNS:
+                if re.search(pattern, message, re.IGNORECASE):
+                    return True
+        return False
 
     def _calculate_relevance_score(self, message: str) -> float:
         """Calculate relevance score based on real estate keywords."""
