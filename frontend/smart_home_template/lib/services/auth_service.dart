@@ -1,28 +1,47 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Authentication service for managing user login/logout and profile
-/// Communicates with Django backend API
+import '../config/environment_config.dart';
+import '../models/auth/auth_result.dart';
+import '../models/user/user_account.dart';
+import '../models/user/user_profile.dart';
+import '../models/user/user_role.dart';
+
+/// Authentication service for managing user login/logout and profile.
 class AuthService {
-  static const String _baseUrl = 'http://127.0.0.1:8000/user';
+  AuthService({
+    required SharedPreferences preferences,
+    required EnvironmentConfig config,
+    http.Client? httpClient,
+  }) : _preferences = preferences,
+       _config = config,
+       _client = httpClient ?? http.Client();
+
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'user_data';
 
-  AuthService({required SharedPreferences preferences})
-      : _preferences = preferences;
-
   final SharedPreferences _preferences;
+  final EnvironmentConfig _config;
+  final http.Client _client;
 
   String? _token;
-  Map<String, dynamic>? _user;
+  UserAccount? _user;
 
   /// Initialize the auth service
   Future<void> initialize() async {
     _token = _preferences.getString(_tokenKey);
     final userString = _preferences.getString(_userKey);
     if (userString != null) {
-      _user = jsonDecode(userString);
+      try {
+        final json = jsonDecode(userString);
+        if (json is Map<String, dynamic>) {
+          _user = UserAccount.fromJson(json);
+        }
+      } catch (_) {
+        await _preferences.remove(_userKey);
+      }
     }
   }
 
@@ -30,7 +49,7 @@ class AuthService {
   bool get isLoggedIn => _token != null && _user != null;
 
   /// Get current user data
-  Map<String, dynamic>? get currentUser => _user;
+  UserAccount? get currentUser => _user;
 
   /// Get auth token
   String? get token => _token;
@@ -46,9 +65,9 @@ class AuthService {
     required String passwordConfirm,
   }) async {
     try {
-      final response = await http.post(
-        Uri.parse('$_baseUrl/register/'),
-        headers: {'Content-Type': 'application/json'},
+      final response = await _client.post(
+        _registerUri,
+        headers: _jsonHeaders(),
         body: jsonEncode({
           'username': username,
           'email': email,
@@ -61,15 +80,15 @@ class AuthService {
       );
 
       if (response.statusCode == 201) {
-        final data = jsonDecode(response.body);
+        final data = _decodeBody(response.body);
         return AuthResult.success(
-          message: data['message'] ?? 'Registration successful',
+          message: data['message'] as String? ?? 'Registration successful',
           requiresEmailVerification: true,
         );
       } else {
-        final error = jsonDecode(response.body);
+        final error = _decodeBody(response.body);
         return AuthResult.error(
-          error['message'] ?? 'Registration failed',
+          error['message'] as String? ?? 'Registration failed',
         );
       }
     } catch (e) {
@@ -84,9 +103,9 @@ class AuthService {
     bool rememberMe = false,
   }) async {
     try {
-      final response = await http.post(
-        Uri.parse('$_baseUrl/login/'),
-        headers: {'Content-Type': 'application/json'},
+      final response = await _client.post(
+        _loginUri,
+        headers: _jsonHeaders(),
         body: jsonEncode({
           'email': email,
           'password': password,
@@ -95,18 +114,27 @@ class AuthService {
       );
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        
-        await _saveAuthData(data['token'], data['user']);
+        final data = _decodeBody(response.body);
+        final token = data['token'] as String?;
+        final userJson = data['user'] as Map<String, dynamic>?;
+
+        if (token == null || userJson == null) {
+          return AuthResult.error('Unexpected response from server');
+        }
+
+        final user = UserAccount.fromJson(userJson);
+        await _saveAuthData(token, user);
         return AuthResult.success(
-          message: data['message'] ?? 'Login successful',
-          user: data['user'],
+          message: data['message'] as String? ?? 'Login successful',
+          user: user,
+          token: token,
+          requiresEmailVerification:
+              data['requires_email_verification'] == true,
+          requiresTwoFactor: data['requires_2fa'] == true,
         );
       } else {
-        final error = jsonDecode(response.body);
-        return AuthResult.error(
-          error['message'] ?? 'Login failed',
-        );
+        final error = _decodeBody(response.body);
+        return AuthResult.error(error['message'] as String? ?? 'Login failed');
       }
     } catch (e) {
       return AuthResult.error('Network error: ${e.toString()}');
@@ -117,18 +145,15 @@ class AuthService {
   Future<void> logout() async {
     if (_token != null) {
       try {
-        await http.post(
-          Uri.parse('$_baseUrl/logout/'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Token $_token',
-          },
+        await _client.post(
+          _logoutUri,
+          headers: _jsonHeaders(includeAuth: true),
         );
       } catch (e) {
         // Ignore logout errors
       }
     }
-    
+
     await _clearAuthData();
   }
 
@@ -139,16 +164,20 @@ class AuthService {
     }
 
     try {
-      final response = await http.get(
-        Uri.parse('$_baseUrl/profile/'),
-        headers: {
-          'Authorization': 'Token $_token',
-        },
+      final response = await _client.get(
+        _profileUri,
+        headers: _jsonHeaders(includeAuth: true),
       );
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return AuthResult.success(user: data);
+        final data = _decodeBody(response.body);
+        final user = UserAccount.fromJson(data);
+        if (_token != null) {
+          await _saveAuthData(_token!, user);
+        } else {
+          _user = user;
+        }
+        return AuthResult.success(user: user);
       } else {
         return AuthResult.error('Failed to fetch profile');
       }
@@ -175,43 +204,44 @@ class AuthService {
     }
 
     try {
-      final profileData = <String, dynamic>{};
-      
-      if (firstName != null) profileData['first_name'] = firstName;
-      if (lastName != null) profileData['last_name'] = lastName;
-      if (phoneNumber != null) profileData['phone_number'] = phoneNumber;
-      if (address != null) profileData['address'] = address;
-      if (city != null) profileData['city'] = city;
-      if (state != null) profileData['state'] = state;
-      if (country != null) profileData['country'] = country;
-      if (licenseNumber != null) profileData['license_number'] = licenseNumber;
-      if (companyName != null) profileData['company_name'] = companyName;
-      if (yearsOfExperience != null) profileData['years_of_experience'] = yearsOfExperience;
+      final payload = <String, dynamic>{};
 
-      final response = await http.put(
-        Uri.parse('$_baseUrl/profile/'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Token $_token',
-        },
-        body: jsonEncode({
-          'first_name': firstName,
-          'last_name': lastName,
-          'profile': profileData,
-        }),
+      if (firstName != null) payload['first_name'] = firstName;
+      if (lastName != null) payload['last_name'] = lastName;
+
+      final profileUpdate = UserProfile(
+        phoneNumber: phoneNumber,
+        address: address,
+        city: city,
+        state: state,
+        country: country,
+        licenseNumber: licenseNumber,
+        companyName: companyName,
+        yearsOfExperience: yearsOfExperience,
+      ).toJson();
+
+      if (profileUpdate.isNotEmpty) {
+        payload['profile'] = profileUpdate;
+      }
+
+      final response = await _client.put(
+        _profileUri,
+        headers: _jsonHeaders(includeAuth: true),
+        body: jsonEncode(payload),
       );
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        await _saveAuthData(_token!, data);
+        final data = _decodeBody(response.body);
+        final user = UserAccount.fromJson(data);
+        await _saveAuthData(_token!, user);
         return AuthResult.success(
           message: 'Profile updated successfully',
-          user: data,
+          user: user,
         );
       } else {
-        final error = jsonDecode(response.body);
+        final error = _decodeBody(response.body);
         return AuthResult.error(
-          error['message'] ?? 'Failed to update profile',
+          error['message'] as String? ?? 'Failed to update profile',
         );
       }
     } catch (e) {
@@ -220,79 +250,55 @@ class AuthService {
   }
 
   /// Save authentication data to local storage
-  Future<void> _saveAuthData(String token, Map<String, dynamic> user) async {
+  Future<void> _saveAuthData(String token, UserAccount user) async {
     _token = token;
     _user = user;
-    
+
     await _preferences.setString(_tokenKey, token);
-    await _preferences.setString(_userKey, jsonEncode(user));
+    await _preferences.setString(_userKey, jsonEncode(user.toJson()));
   }
 
   /// Clear authentication data from local storage
   Future<void> _clearAuthData() async {
     _token = null;
     _user = null;
-    
+
     await _preferences.remove(_tokenKey);
     await _preferences.remove(_userKey);
   }
 
   /// Get user type display name
   String getUserTypeDisplay(String userType) {
-    switch (userType) {
-      case 'buyer':
-        return 'Buyer';
-      case 'seller':
-        return 'Seller';
-      case 'agent':
-        return 'Real Estate Agent';
-      default:
-        return userType;
+    final role = UserRoleX.fromKey(userType);
+    return role.displayName;
+  }
+
+  void dispose() {
+    _client.close();
+  }
+
+  Uri get _registerUri => _config.authEndpoint('register/');
+  Uri get _loginUri => _config.authEndpoint('login/');
+  Uri get _logoutUri => _config.authEndpoint('logout/');
+  Uri get _profileUri => _config.authEndpoint('profile/');
+
+  Map<String, String> _jsonHeaders({bool includeAuth = false}) {
+    final headers = <String, String>{'Content-Type': 'application/json'};
+    if (includeAuth && _token != null) {
+      headers['Authorization'] = 'Token $_token';
     }
-  }
-}
-
-/// Result class for authentication operations
-class AuthResult {
-  final bool success;
-  final String? message;
-  final String? error;
-  final Map<String, dynamic>? user;
-  final bool requiresEmailVerification;
-  final bool requires2FA;
-  final String? token;
-
-  AuthResult._({
-    required this.success,
-    this.message,
-    this.error,
-    this.user,
-    this.requiresEmailVerification = false,
-    this.requires2FA = false,
-    this.token,
-  });
-
-  factory AuthResult.success({
-    String? message,
-    Map<String, dynamic>? user,
-    bool requiresEmailVerification = false,
-    bool requires2FA = false,
-    String? token,
-  }) {
-    return AuthResult._(
-      success: true,
-      message: message,
-      user: user,
-      requiresEmailVerification: requiresEmailVerification,
-      requires2FA: requires2FA,
-      token: token,
-    );
+    return headers;
   }
 
-  factory AuthResult.error(String error) {
-    return AuthResult._(
-      success: false,
-      error: error,
-    );
+  Map<String, dynamic> _decodeBody(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+    } catch (_) {
+      // Ignored – callers will fall back to default error copy.
+    }
+    return <String, dynamic>{};
   }
 }

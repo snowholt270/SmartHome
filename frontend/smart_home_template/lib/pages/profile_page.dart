@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/page_template.dart';
+import '../models/user/user_account.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
 import '../providers/app_providers.dart';
@@ -27,7 +28,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   final _experienceController = TextEditingController();
 
   bool _isEditing = false;
-  Map<String, dynamic>? _userData;
+  UserAccount? _user;
   String _selectedUserType = 'buyer';
 
   @override
@@ -52,12 +53,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _loadUserData() async {
-    final result = await ref.read(authControllerProvider.notifier).refreshProfile();
+    final result = await ref
+        .read(authControllerProvider.notifier)
+        .refreshProfile();
 
     if (result.success && result.user != null) {
       setState(() {
-        _userData = result.user;
-        _selectedUserType = result.user!['user_type'] ?? 'buyer';
+        _user = result.user;
+        final roleKey = result.user!.roleKey;
+        _selectedUserType = _validUserTypes.contains(roleKey)
+            ? roleKey
+            : 'buyer';
         _populateFields();
       });
     } else {
@@ -66,22 +72,21 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   void _populateFields() {
-    if (_userData == null) return;
+    if (_user == null) return;
 
-    _firstNameController.text = _userData!['first_name'] ?? '';
-    _lastNameController.text = _userData!['last_name'] ?? '';
-    
-    final profile = _userData!['profile'];
-    if (profile != null) {
-      _phoneController.text = profile['phone_number'] ?? '';
-      _addressController.text = profile['address'] ?? '';
-      _cityController.text = profile['city'] ?? '';
-      _stateController.text = profile['state'] ?? '';
-      _countryController.text = profile['country'] ?? '';
-      _licenseController.text = profile['license_number'] ?? '';
-      _companyController.text = profile['company_name'] ?? '';
-      _experienceController.text = profile['years_of_experience']?.toString() ?? '';
-    }
+    _firstNameController.text = _user!.firstName;
+    _lastNameController.text = _user!.lastName;
+
+    final profile = _user!.profile;
+    _phoneController.text = profile?.phoneNumber ?? '';
+    _addressController.text = profile?.address ?? '';
+    _cityController.text = profile?.city ?? '';
+    _stateController.text = profile?.state ?? '';
+    _countryController.text = profile?.country ?? '';
+    _licenseController.text = profile?.licenseNumber ?? '';
+    _companyController.text = profile?.companyName ?? '';
+    final years = profile?.yearsOfExperience;
+    _experienceController.text = years != null ? years.toString() : '';
   }
 
   @override
@@ -95,34 +100,25 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   Widget _buildMainContent(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
-    final isLoading = authState.isLoading && _userData == null;
+    final isLoading = authState.isLoading && _user == null;
 
     if (isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
-    if (_userData == null) {
+    if (_user == null) {
       return Center(
         child: AppCard(
           child: Column(
             children: [
-              const Icon(
-                Icons.error_outline,
-                size: 64,
-                color: Colors.red,
-              ),
+              const Icon(Icons.error_outline, size: 64, color: Colors.red),
               const SizedBox(height: 16),
               Text(
                 'Failed to load profile',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 16),
-              AppButton(
-                text: 'Retry',
-                onPressed: _loadUserData,
-              ),
+              AppButton(text: 'Retry', onPressed: _loadUserData),
             ],
           ),
         ),
@@ -222,11 +218,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 AppCard(
                   child: Column(
                     children: [
-                      const Icon(
-                        Icons.logout,
-                        size: 48,
-                        color: Colors.red,
-                      ),
+                      const Icon(Icons.logout, size: 48, color: Colors.red),
                       const SizedBox(height: 16),
                       Text(
                         'Sign Out',
@@ -286,9 +278,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             Expanded(
               child: TextFormField(
                 controller: _lastNameController,
-                decoration: const InputDecoration(
-                  labelText: 'Last Name',
-                ),
+                decoration: const InputDecoration(labelText: 'Last Name'),
                 enabled: _isEditing,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -312,11 +302,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             DropdownMenuItem(value: 'seller', child: Text('Seller')),
             DropdownMenuItem(value: 'agent', child: Text('Real Estate Agent')),
           ],
-          onChanged: _isEditing ? (value) {
-            setState(() {
-              _selectedUserType = value!;
-            });
-          } : null,
+          onChanged: _isEditing
+              ? (value) {
+                  setState(() {
+                    _selectedUserType = value!;
+                  });
+                }
+              : null,
         ),
       ],
     );
@@ -361,9 +353,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             Expanded(
               child: TextFormField(
                 controller: _stateController,
-                decoration: const InputDecoration(
-                  labelText: 'State',
-                ),
+                decoration: const InputDecoration(labelText: 'State'),
                 enabled: _isEditing,
               ),
             ),
@@ -420,20 +410,24 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildInfoRow('Email', _userData!['email'] ?? ''),
-        _buildInfoRow('Username', _userData!['username'] ?? ''),
+        _buildInfoRow('Email', _user?.email ?? ''),
+        _buildInfoRow('Username', _user?.username ?? ''),
+        _buildInfoRow('User Type', _user?.roleLabel ?? 'Unknown'),
         _buildInfoRow(
-          'User Type',
-          ref
-              .read(authControllerProvider.notifier)
-              .getUserTypeDisplay(_userData!['user_type'] ?? ''),
+          'Email Verified',
+          _user?.isEmailVerified == true ? 'Yes' : 'No',
         ),
-        _buildInfoRow('Email Verified', _userData!['is_email_verified'] == true ? 'Yes' : 'No'),
-        _buildInfoRow('Phone Verified', _userData!['is_phone_verified'] == true ? 'Yes' : 'No'),
-        _buildInfoRow('2FA Enabled', _userData!['is_2fa_enabled'] == true ? 'Yes' : 'No'),
-        _buildInfoRow('Member Since', _formatDate(_userData!['created_at'])),
-        if (_userData!['last_login'] != null)
-          _buildInfoRow('Last Login', _formatDate(_userData!['last_login'])),
+        _buildInfoRow(
+          'Phone Verified',
+          _user?.isPhoneVerified == true ? 'Yes' : 'No',
+        ),
+        _buildInfoRow(
+          '2FA Enabled',
+          _user?.isTwoFactorEnabled == true ? 'Yes' : 'No',
+        ),
+        _buildInfoRow('Member Since', _formatDate(_user?.createdAt)),
+        if (_user?.lastLogin != null)
+          _buildInfoRow('Last Login', _formatDate(_user?.lastLogin)),
       ],
     );
   }
@@ -455,24 +449,16 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             ),
           ),
           Expanded(
-            child: Text(
-              value,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            child: Text(value, style: Theme.of(context).textTheme.bodyMedium),
           ),
         ],
       ),
     );
   }
 
-  String _formatDate(String? dateString) {
-    if (dateString == null) return 'N/A';
-    try {
-      final date = DateTime.parse(dateString);
-      return '${date.day}/${date.month}/${date.year}';
-    } catch (e) {
-      return 'Invalid date';
-    }
+  String _formatDate(DateTime? date) {
+    if (date == null) return 'N/A';
+    return '${date.day}/${date.month}/${date.year}';
   }
 
   Future<void> _saveProfile() async {
@@ -482,20 +468,22 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       _isEditing = false;
     });
 
-    final result = await ref.read(authControllerProvider.notifier).updateProfile(
-      firstName: _firstNameController.text,
-      lastName: _lastNameController.text,
-      phoneNumber: _phoneController.text,
-      address: _addressController.text,
-      city: _cityController.text,
-      region: _stateController.text,
-      country: _countryController.text,
-      licenseNumber: _licenseController.text,
-      companyName: _companyController.text,
-      yearsOfExperience: _experienceController.text.isNotEmpty 
-          ? int.tryParse(_experienceController.text) 
-          : null,
-    );
+    final result = await ref
+        .read(authControllerProvider.notifier)
+        .updateProfile(
+          firstName: _firstNameController.text,
+          lastName: _lastNameController.text,
+          phoneNumber: _phoneController.text,
+          address: _addressController.text,
+          city: _cityController.text,
+          region: _stateController.text,
+          country: _countryController.text,
+          licenseNumber: _licenseController.text,
+          companyName: _companyController.text,
+          yearsOfExperience: _experienceController.text.isNotEmpty
+              ? int.tryParse(_experienceController.text)
+              : null,
+        );
 
     if (result.success) {
       _showSnackBar('Profile updated successfully!');
@@ -531,12 +519,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     }
   }
 
+  List<String> get _validUserTypes => const ['buyer', 'seller', 'agent'];
+
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 3),
-      ),
+      SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
     );
   }
 }

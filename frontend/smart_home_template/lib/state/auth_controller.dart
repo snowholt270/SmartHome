@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/auth_service.dart' show AuthService, AuthResult;
+import '../models/auth/auth_result.dart';
+import '../models/user/user_account.dart';
+import '../services/auth_service.dart';
 
 /// Represents the authentication state consumed by the UI.
 class AuthState {
@@ -13,16 +15,13 @@ class AuthState {
     this.error,
   });
 
-  factory AuthState.initial() => const AuthState(
-        initialized: false,
-        isLoading: false,
-        isLoggedIn: false,
-      );
+  factory AuthState.initial() =>
+      const AuthState(initialized: false, isLoading: false, isLoggedIn: false);
 
   final bool initialized;
   final bool isLoading;
   final bool isLoggedIn;
-  final Map<String, dynamic>? user;
+  final UserAccount? user;
   final String? token;
   final String? error;
 
@@ -30,17 +29,19 @@ class AuthState {
     bool? initialized,
     bool? isLoading,
     bool? isLoggedIn,
-    Map<String, dynamic>? user,
+    UserAccount? user,
     String? token,
     String? error,
     bool clearError = false,
+    bool clearUser = false,
+    bool clearToken = false,
   }) {
     return AuthState(
       initialized: initialized ?? this.initialized,
       isLoading: isLoading ?? this.isLoading,
       isLoggedIn: isLoggedIn ?? this.isLoggedIn,
-      user: user ?? this.user,
-      token: token ?? this.token,
+      user: clearUser ? null : user ?? this.user,
+      token: clearToken ? null : token ?? this.token,
       error: clearError ? null : error ?? this.error,
     );
   }
@@ -124,11 +125,7 @@ class AuthController extends StateNotifier<AuthState> {
     state = state.copyWith(isLoading: true, clearError: true);
     final result = await _service.getProfile();
     if (result.success) {
-      state = state.copyWith(
-        isLoading: false,
-        user: result.user,
-        error: null,
-      );
+      state = state.copyWith(isLoading: false, user: result.user, error: null);
     } else {
       state = state.copyWith(
         isLoading: false,
@@ -185,8 +182,8 @@ class AuthController extends StateNotifier<AuthState> {
     state = state.copyWith(
       isLoading: false,
       isLoggedIn: false,
-      user: null,
-      token: null,
+      clearUser: true,
+      clearToken: true,
     );
   }
 
