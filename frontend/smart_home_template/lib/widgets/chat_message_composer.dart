@@ -29,7 +29,7 @@ class ChatMessageComposer extends StatelessWidget {
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
             Expanded(
@@ -40,7 +40,7 @@ class ChatMessageComposer extends StatelessWidget {
                 minLines: 1,
                 maxLines: 5,
                 textInputAction: TextInputAction.send,
-                style: const TextStyle(height: 1.4),
+                style: const TextStyle(height: 1.4, fontSize: 16),
                 onSubmitted: (_) {
                   if (!_isDisabled) {
                     onSend();
@@ -48,9 +48,10 @@ class ChatMessageComposer extends StatelessWidget {
                 },
                 decoration: InputDecoration(
                   hintText: hintText,
+                  hintStyle: const TextStyle(fontSize: 16),
                   border: InputBorder.none,
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
                 ),
               ),
             ),
