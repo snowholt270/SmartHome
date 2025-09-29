@@ -4,10 +4,11 @@ import '../providers/app_providers.dart';
 import '../state/auth_controller.dart';
 import '../pages/login_page.dart';
 import '../pages/profile_page.dart';
+import 'responsive/page_layout_metrics.dart';
 
 /// ChatGPT-style layout template for all pages in the application
 /// This class provides a consistent three-section layout structure
-/// 
+///
 /// Features:
 /// - Top header bar (narrow)
 /// - Left sidebar (1/5 screen width - hidden on mobile, visible on web)
@@ -17,19 +18,19 @@ import '../pages/profile_page.dart';
 class PageTemplate extends StatefulWidget {
   /// The main content widget to display in the center area
   final Widget content;
-  
+
   /// Optional header widget (defaults to AppHeader)
   final Widget? header;
-  
+
   /// Optional footer widget (defaults to AppFooter)
   final Widget? footer;
-  
+
   /// Optional sidebar widget (defaults to AppSidebar)
   final Widget? sidebar;
-  
+
   /// Background color for the page
   final Color? backgroundColor;
-  
+
   /// Padding around the content
   final EdgeInsetsGeometry? padding;
 
@@ -52,25 +53,36 @@ class _PageTemplateState extends State<PageTemplate> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 768;
-    final sidebarWidth = screenWidth * 0.2;
-    final mobilesidebarWidth = screenWidth * 0.8; // 1/5 of screen width
+    final layout = context.pageLayoutMetrics;
+    final showOverlaySidebar = layout.hasOverlaySidebar;
+
+    if (!showOverlaySidebar && _isSidebarOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() => _isSidebarOpen = false);
+        }
+      });
+    }
 
     return Scaffold(
-      backgroundColor: widget.backgroundColor ?? Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor:
+          widget.backgroundColor ?? Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
           // Top Header Bar (narrow)
           SizedBox(
             width: double.infinity,
-            height: 60,
-            child: widget.header ?? AppHeader(
-              title: 'Smart Home Template',
-              onMenuPressed: isMobile ? () => setState(() => _isSidebarOpen = !_isSidebarOpen) : null,
-            ),
+            height: layout.headerHeight,
+            child:
+                widget.header ??
+                AppHeader(
+                  title: 'Smart Home Template',
+                  onMenuPressed: showOverlaySidebar
+                      ? () => setState(() => _isSidebarOpen = !_isSidebarOpen)
+                      : null,
+                ),
           ),
-          
+
           // Main Content Area with Sidebar
           Expanded(
             child: Stack(
@@ -79,53 +91,57 @@ class _PageTemplateState extends State<PageTemplate> {
                 Row(
                   children: [
                     // Left Sidebar (Web only)
-                    if (!isMobile)
+                    if (layout.hasPersistentSidebar)
                       SizedBox(
-                        width: sidebarWidth,
+                        width: layout.persistentSidebarWidth,
                         child: widget.sidebar ?? const AppSidebar(),
                       ),
-                    
+
                     // Main Content Area
                     Expanded(
                       child: Container(
-                        padding: widget.padding ?? const EdgeInsets.all(16.0),
-                        child: widget.content,
+                        padding: widget.padding ?? layout.contentPadding,
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: layout.contentMaxWidth,
+                          ),
+                          child: widget.content,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                
+
                 // Mobile Sidebar Overlay
-                if (isMobile && _isSidebarOpen)
+                if (showOverlaySidebar && _isSidebarOpen)
                   Positioned(
                     left: 0,
                     top: 0,
                     bottom: 0,
-                    width: mobilesidebarWidth,
+                    width: layout.overlaySidebarWidth,
                     child: Container(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.background,
                       child: widget.sidebar ?? const AppSidebar(),
                     ),
                   ),
-                
+
                 // Mobile Overlay Background
-                if (isMobile && _isSidebarOpen)
+                if (showOverlaySidebar && _isSidebarOpen)
                   Positioned.fill(
                     child: GestureDetector(
                       onTap: () => setState(() => _isSidebarOpen = false),
-                      child: Container(
-                        color: Colors.black.withOpacity(0.5),
-                      ),
+                      child: Container(color: Colors.black.withOpacity(0.45)),
                     ),
                   ),
               ],
             ),
           ),
-          
+
           // Bottom Footer Bar
           SizedBox(
             width: double.infinity,
-            height: 50,
+            height: layout.footerHeight,
             child: widget.footer ?? const AppFooter(),
           ),
         ],
@@ -139,13 +155,13 @@ class _PageTemplateState extends State<PageTemplate> {
 class AppHeader extends ConsumerWidget {
   /// Title text for the header
   final String? title;
-  
+
   /// Optional leading widget (back button, menu, etc.)
   final Widget? leading;
-  
+
   /// Optional actions widget (search, settings, etc.)
   final Widget? actions;
-  
+
   /// Callback for menu button press (for mobile)
   final VoidCallback? onMenuPressed;
 
@@ -159,6 +175,7 @@ class AppHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final metrics = context.pageLayoutMetrics;
     final themeState = ref.watch(themeControllerProvider);
     final themeController = ref.read(themeControllerProvider.notifier);
     final authState = ref.watch(authControllerProvider);
@@ -167,10 +184,7 @@ class AppHeader extends ConsumerWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).dividerColor,
-            width: 1,
-          ),
+          bottom: BorderSide(color: Theme.of(context).dividerColor, width: 1),
         ),
         boxShadow: [
           BoxShadow(
@@ -182,22 +196,24 @@ class AppHeader extends ConsumerWidget {
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          padding: metrics.headerPadding,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // Leading widget or menu button
               if (leading != null)
                 leading!
-              else
+              else if (onMenuPressed != null)
                 IconButton(
-                  onPressed: onMenuPressed ?? () {},
+                  onPressed: onMenuPressed,
                   icon: Icon(
-                    Icons.menu, 
+                    Icons.menu,
                     color: Theme.of(context).iconTheme.color,
                   ),
-                ),
-              
+                )
+              else
+                const SizedBox(width: 48),
+
               // Title
               if (title != null)
                 Expanded(
@@ -211,9 +227,9 @@ class AppHeader extends ConsumerWidget {
                     ),
                   ),
                 ),
-              
+
               // Actions
-              if (actions != null) 
+              if (actions != null)
                 actions!
               else
                 Row(
@@ -256,26 +272,19 @@ class AppHeader extends ConsumerWidget {
   }
 
   /// Handle account button press - navigate to login or profile
-  void _handleAccountButton(
-    BuildContext context,
-    AuthState authState,
-  ) {
+  void _handleAccountButton(BuildContext context, AuthState authState) {
     if (authState.isLoggedIn) {
       // User is logged in, navigate to profile page
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => const ProfilePage(),
-        ),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (context) => const ProfilePage()));
     } else {
       // User is not logged in, navigate to login page
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => const LoginPage(),
-        ),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (context) => const LoginPage()));
     }
-   }
+  }
 }
 
 /// Default footer widget for pages
@@ -283,32 +292,26 @@ class AppHeader extends ConsumerWidget {
 class AppFooter extends StatelessWidget {
   /// Footer content widget
   final Widget? child;
-  
+
   /// Footer height
   final double? height;
 
-  const AppFooter({
-    super.key,
-    this.child,
-    this.height,
-  });
+  const AppFooter({super.key, this.child, this.height});
 
   @override
   Widget build(BuildContext context) {
+    final metrics = context.pageLayoutMetrics;
     return Container(
-      height: height ?? 50.0,
+      height: height ?? metrics.footerHeight,
       width: double.infinity,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         border: Border(
-          top: BorderSide(
-            color: Theme.of(context).dividerColor,
-            width: 1.0,
-          ),
+          top: BorderSide(color: Theme.of(context).dividerColor, width: 1.0),
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+        padding: metrics.footerPadding,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -319,7 +322,7 @@ class AppFooter extends StatelessWidget {
                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
               ),
             ),
-            
+
             // Right side - Links
             Row(
               children: [
@@ -336,7 +339,11 @@ class AppFooter extends StatelessWidget {
     );
   }
 
-  Widget _buildFooterLink(BuildContext context, String text, VoidCallback onTap) {
+  Widget _buildFooterLink(
+    BuildContext context,
+    String text,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: Text(
@@ -355,39 +362,33 @@ class AppFooter extends StatelessWidget {
 class AppSidebar extends StatelessWidget {
   /// Sidebar content widget
   final Widget? child;
-  
+
   /// Background color
   final Color? backgroundColor;
 
-  const AppSidebar({
-    super.key,
-    this.child,
-    this.backgroundColor,
-  });
+  const AppSidebar({super.key, this.child, this.backgroundColor});
 
   @override
   Widget build(BuildContext context) {
+    final metrics = context.pageLayoutMetrics;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: backgroundColor ?? Theme.of(context).colorScheme.surface,
         border: Border(
-          right: BorderSide(
-            color: Theme.of(context).dividerColor,
-            width: 1.0,
-          ),
+          right: BorderSide(color: Theme.of(context).dividerColor, width: 1.0),
         ),
       ),
-      child: child ?? _buildDefaultSidebar(context),
+      child: child ?? _buildDefaultSidebar(context, metrics),
     );
   }
 
-  Widget _buildDefaultSidebar(BuildContext context) {
+  Widget _buildDefaultSidebar(BuildContext context, PageLayoutMetrics metrics) {
     return Column(
       children: [
         // Fixed header
         Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: metrics.contentPadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -402,57 +403,116 @@ class AppSidebar extends StatelessWidget {
                   ),
                 ),
               ),
-              
+
               // Navigation Items
               _buildSidebarItem(context, Icons.home, 'Home', () {}),
               _buildSidebarItem(context, Icons.dashboard, 'Dashboard', () {}),
               _buildSidebarItem(context, Icons.settings, 'Settings', () {}),
               _buildSidebarItem(context, Icons.help, 'Help', () {}),
-              
+
               const SizedBox(height: 24),
-              
+
               // Property Buying Process Section
               Text(
                 'Property Buying Process',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withOpacity(0.8),
                 ),
               ),
               const SizedBox(height: 12),
             ],
           ),
         ),
-        
+
         // Scrollable content
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            padding: EdgeInsets.symmetric(
+              horizontal: metrics.contentPadding.horizontal / 2,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 10 Property Buying Process Steps (Display Only)
-                _buildDisabledSidebarItem(context, Icons.account_balance_wallet_outlined, 'Set Your Budget & Get Pre-approval', 'Step 1'),
-                _buildDisabledSidebarItem(context, Icons.checklist_outlined, 'Define Your Needs', 'Step 2'),
-                _buildDisabledSidebarItem(context, Icons.search_outlined, 'Search for Properties', 'Step 3'),
-                _buildDisabledSidebarItem(context, Icons.favorite_outline, 'Choose the Right Property', 'Step 4'),
-                _buildDisabledSidebarItem(context, Icons.calendar_today_outlined, 'Schedule Viewings', 'Step 5'),
-                _buildDisabledSidebarItem(context, Icons.handshake_outlined, 'Make an Offer', 'Step 6'),
-                _buildDisabledSidebarItem(context, Icons.verified_outlined, 'Choose the Right', 'Step 7'),
-                _buildDisabledSidebarItem(context, Icons.home_work_outlined, 'Inspection & Appraisal', 'Step 8'),
-                _buildDisabledSidebarItem(context, Icons.assessment_outlined, 'Review Statistical Reports', 'Step 9'),
-                _buildDisabledSidebarItem(context, Icons.description_outlined, 'Finalize the Contract', 'Step 10'),
-                _buildDisabledSidebarItem(context, Icons.home_outlined, 'Closing & Move-in', 'Step 11'),
-                
+                _buildDisabledSidebarItem(
+                  context,
+                  Icons.account_balance_wallet_outlined,
+                  'Set Your Budget & Get Pre-approval',
+                  'Step 1',
+                ),
+                _buildDisabledSidebarItem(
+                  context,
+                  Icons.checklist_outlined,
+                  'Define Your Needs',
+                  'Step 2',
+                ),
+                _buildDisabledSidebarItem(
+                  context,
+                  Icons.search_outlined,
+                  'Search for Properties',
+                  'Step 3',
+                ),
+                _buildDisabledSidebarItem(
+                  context,
+                  Icons.favorite_outline,
+                  'Choose the Right Property',
+                  'Step 4',
+                ),
+                _buildDisabledSidebarItem(
+                  context,
+                  Icons.calendar_today_outlined,
+                  'Schedule Viewings',
+                  'Step 5',
+                ),
+                _buildDisabledSidebarItem(
+                  context,
+                  Icons.handshake_outlined,
+                  'Make an Offer',
+                  'Step 6',
+                ),
+                _buildDisabledSidebarItem(
+                  context,
+                  Icons.verified_outlined,
+                  'Choose the Right',
+                  'Step 7',
+                ),
+                _buildDisabledSidebarItem(
+                  context,
+                  Icons.home_work_outlined,
+                  'Inspection & Appraisal',
+                  'Step 8',
+                ),
+                _buildDisabledSidebarItem(
+                  context,
+                  Icons.assessment_outlined,
+                  'Review Statistical Reports',
+                  'Step 9',
+                ),
+                _buildDisabledSidebarItem(
+                  context,
+                  Icons.description_outlined,
+                  'Finalize the Contract',
+                  'Step 10',
+                ),
+                _buildDisabledSidebarItem(
+                  context,
+                  Icons.home_outlined,
+                  'Closing & Move-in',
+                  'Step 11',
+                ),
+
                 const SizedBox(height: 24),
               ],
             ),
           ),
         ),
-        
+
         // Fixed footer
         Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: metrics.contentPadding,
           child: Container(
             padding: const EdgeInsets.all(12.0),
             decoration: BoxDecoration(
@@ -465,8 +525,8 @@ class AppSidebar extends StatelessWidget {
                   radius: 16,
                   backgroundColor: Theme.of(context).colorScheme.primary,
                   child: Icon(
-                    Icons.person, 
-                    size: 20, 
+                    Icons.person,
+                    size: 20,
                     color: Theme.of(context).colorScheme.onPrimary,
                   ),
                 ),
@@ -485,7 +545,9 @@ class AppSidebar extends StatelessWidget {
                       Text(
                         'user@example.com',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.7),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurfaceVariant.withOpacity(0.7),
                         ),
                       ),
                     ],
@@ -499,7 +561,12 @@ class AppSidebar extends StatelessWidget {
     );
   }
 
-  Widget _buildSidebarItem(BuildContext context, IconData icon, String text, VoidCallback onTap) {
+  Widget _buildSidebarItem(
+    BuildContext context,
+    IconData icon,
+    String text,
+    VoidCallback onTap,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
       child: InkWell(
@@ -510,8 +577,8 @@ class AppSidebar extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                icon, 
-                size: 20, 
+                icon,
+                size: 20,
                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
               ),
               const SizedBox(width: 12),
@@ -529,7 +596,12 @@ class AppSidebar extends StatelessWidget {
   }
 
   /// Build a disabled sidebar item that shows as coming soon
-  Widget _buildDisabledSidebarItem(BuildContext context, IconData icon, String text, String status) {
+  Widget _buildDisabledSidebarItem(
+    BuildContext context,
+    IconData icon,
+    String text,
+    String status,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
       child: Container(
@@ -553,7 +625,9 @@ class AppSidebar extends StatelessWidget {
                   color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(16.0),
                   border: Border.all(
-                    color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.primary.withOpacity(0.3),
                     width: 1.0,
                   ),
                 ),
@@ -573,13 +647,17 @@ class AppSidebar extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(6.0),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withOpacity(0.05),
                   borderRadius: BorderRadius.circular(6.0),
                 ),
                 child: Icon(
-                  icon, 
-                  size: 18, 
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                  icon,
+                  size: 18,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withOpacity(0.5),
                 ),
               ),
               const SizedBox(width: 12),
@@ -591,7 +669,9 @@ class AppSidebar extends StatelessWidget {
                     Text(
                       text,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withOpacity(0.8),
                         fontWeight: FontWeight.w500,
                         fontSize: 13,
                       ),
@@ -600,7 +680,9 @@ class AppSidebar extends StatelessWidget {
                     Text(
                       status,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary.withOpacity(0.8),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primary.withOpacity(0.8),
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
