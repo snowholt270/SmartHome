@@ -38,7 +38,7 @@ class ChatSessionService:
         self.session_timeout = timedelta(
             hours=2
         )  # Sessions expire after 2 hours of inactivity
-        self.max_sessions_per_ip = 5  # Maximum concurrent sessions per IP
+        self.max_sessions_per_ip = 20  # Increased for development - Maximum concurrent sessions per IP
 
     def create_session(
         self, ip_address: Optional[str] = None, user_agent: Optional[str] = None
@@ -274,7 +274,10 @@ class ChatMessageService:
                 )
                 ai_response["error"] = True
 
-            # Create AI message
+            # Create AI message with safe defaults
+            property_results = ai_response.get("property_results") or []
+            search_filters = ai_response.get("search_filters") or {}
+            
             ai_message = Message.objects.create(
                 session=session,
                 content=response_content,
@@ -283,8 +286,8 @@ class ChatMessageService:
                 confidence_score=ai_response.get("confidence_score"),
                 model_used=ai_response.get("model", ""),
                 tokens_used=ai_response.get("tokens_used"),
-                property_results=ai_response.get("property_results", []),
-                search_filters=ai_response.get("search_filters", {}),
+                property_results=property_results,
+                search_filters=search_filters,
             )
 
             # Update session stats
@@ -392,15 +395,17 @@ class AIIntegrationService:
 
     def __init__(self):
         """Initialize AI integration service."""
-        self.internal_api_base = getattr(
-            settings, "INTERNAL_API_BASE_URL", "http://localhost:8000/internal-api"
+        # Direct AI Engine URL - bypassing internal API for now
+        self.ai_engine_base_url = getattr(
+            settings, "AI_ENGINE_BASE_URL", "http://localhost:8001"
         )
         self.service_token = getattr(settings, "INTERNAL_API_SERVICE_TOKEN", None)
-        self.timeout = 30  # 30 second timeout for AI requests
+        self.timeout = 60  # 60 second timeout for AI requests (increased for property search)
 
+        logger.info(f"AI Engine configured at: {self.ai_engine_base_url}")
         if not self.service_token:
-            logger.warning(
-                "No internal API service token configured - AI integration may not work"
+            logger.info(
+                "No internal API service token configured - using direct AI Engine connection"
             )
 
     def get_ai_response(
@@ -441,14 +446,12 @@ class AIIntegrationService:
                 },
             }
 
-            # Make request to internal API
+            # Make request to AI Engine directly
             headers = {
                 "Content-Type": "application/json",
-                "Authorization": f"ServiceToken {self.service_token}",
-                "X-Service-Name": "chat-api",
             }
 
-            url = f"{self.internal_api_base}/ai/chat/"
+            url = f"{self.ai_engine_base_url}/ai/chat/"
 
             logger.info(f"Sending AI request for session {session.session_token}")
 
@@ -457,8 +460,21 @@ class AIIntegrationService:
             )
 
             if response.status_code == 200:
-                ai_response = response.json()
+                raw_response = response.json()
                 logger.info(f"AI response received for session {session.session_token}")
+                
+                # Transform AI Engine response format to expected format
+                ai_response = {
+                    "content": raw_response.get("response", ""),
+                    "intent": raw_response.get("intent", "general"),
+                    "confidence_score": raw_response.get("confidence"),
+                    "search_filters": raw_response.get("search_params") or {},
+                    "property_results": raw_response.get("properties") or [],
+                    "model": "AI Engine",
+                    "tokens_used": None,
+                }
+                
+                logger.info(f"Transformed response - Content length: {len(ai_response['content'])}")
                 return ai_response, True, None
 
             elif response.status_code == 429:

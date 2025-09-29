@@ -306,9 +306,9 @@ class RateLimiter:
 
     def __init__(self):
         """Initialize rate limiter."""
-        self.messages_per_minute = 5
-        self.messages_per_hour = 50
-        self.sessions_per_ip_per_hour = 10
+        self.messages_per_minute = 10  # Increased for development
+        self.messages_per_hour = 100   # Increased for development
+        self.sessions_per_ip_per_hour = 50  # Significantly increased for development
 
     def check_message_rate_limit(
         self, session: ChatSession

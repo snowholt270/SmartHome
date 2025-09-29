@@ -159,8 +159,11 @@ AUTH_USER_MODEL = 'user_management.User'
 
 # Internal API Configuration
 INTERNAL_API_VERSION = "1.0"
-INTERNAL_API_BASE_URL = "http://localhost:8001"  # AI Engine URL (Fixed: was localhost:8000/internal-api)
+INTERNAL_API_BASE_URL = "http://localhost:8000/internal-api"  # For future internal API endpoints
 INTERNAL_API_SERVICE_TOKEN = "dev-service-token-12345"  # Change in production
+
+# AI Engine Configuration
+AI_ENGINE_BASE_URL = "http://localhost:8001"  # Direct AI Engine connection
 
 # Chat API Configuration
 CHAT_SESSION_TIMEOUT_HOURS = 2
