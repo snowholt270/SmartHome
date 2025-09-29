@@ -5,7 +5,7 @@ import '../widgets/app_card.dart';
 
 /// Example page demonstrating how to use the PageTemplate
 /// This shows the proper structure for creating new pages
-/// 
+///
 /// Features:
 /// - Uses PageTemplate for consistent layout
 /// - Custom header with title and actions
@@ -30,9 +30,7 @@ class ExamplePage extends StatelessWidget {
         ),
       ),
       content: _buildMainContent(context),
-      footer: const AppFooter(
-        child: Text('Footer - Reserved for future use'),
-      ),
+      footer: const AppFooter(child: Text('Footer - Reserved for future use')),
     );
   }
 
@@ -73,28 +71,33 @@ class ExamplePage extends StatelessWidget {
                 AppButton(
                   text: 'Primary',
                   type: AppButtonType.primary,
-                  onPressed: () => _showSnackBar(context, 'Primary button pressed!'),
+                  onPressed: () =>
+                      _showSnackBar(context, 'Primary button pressed!'),
                 ),
                 AppButton(
                   text: 'Secondary',
                   type: AppButtonType.secondary,
-                  onPressed: () => _showSnackBar(context, 'Secondary button pressed!'),
+                  onPressed: () =>
+                      _showSnackBar(context, 'Secondary button pressed!'),
                 ),
                 AppButton(
                   text: 'Outline',
                   type: AppButtonType.outline,
-                  onPressed: () => _showSnackBar(context, 'Outline button pressed!'),
+                  onPressed: () =>
+                      _showSnackBar(context, 'Outline button pressed!'),
                 ),
                 AppButton(
                   text: 'Text',
                   type: AppButtonType.text,
-                  onPressed: () => _showSnackBar(context, 'Text button pressed!'),
+                  onPressed: () =>
+                      _showSnackBar(context, 'Text button pressed!'),
                 ),
                 AppButton(
                   text: 'With Icon',
                   icon: const Icon(Icons.star, size: 20),
                   iconPosition: AppButtonIconPosition.left,
-                  onPressed: () => _showSnackBar(context, 'Button with icon pressed!'),
+                  onPressed: () =>
+                      _showSnackBar(context, 'Button with icon pressed!'),
                 ),
               ],
             ),
@@ -131,7 +134,8 @@ class ExamplePage extends StatelessWidget {
                   value: '89%',
                   label: 'Success Rate',
                   icon: const Icon(Icons.check_circle),
-                  onTap: () => _showSnackBar(context, 'Success rate metric tapped'),
+                  onTap: () =>
+                      _showSnackBar(context, 'Success rate metric tapped'),
                 ),
               ],
             ),
@@ -226,7 +230,9 @@ class ExamplePage extends StatelessWidget {
                 Text(
                   description,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7),
+                    color: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
                     fontFamily: 'monospace',
                   ),
                 ),
@@ -241,10 +247,7 @@ class ExamplePage extends StatelessWidget {
   /// Shows a snackbar with the given message
   void _showSnackBar(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 2),
-      ),
+      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
     );
   }
 }

@@ -347,7 +347,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
 
             // User Type Selection
             DropdownButtonFormField<String>(
-              value: _selectedUserType,
+              initialValue: _selectedUserType,
               decoration: const InputDecoration(
                 labelText: 'User Type',
                 prefixIcon: Icon(Icons.work_outlined),
@@ -362,8 +362,9 @@ class _LoginPageState extends ConsumerState<LoginPage>
                 ),
               ],
               onChanged: (value) {
+                if (value == null) return;
                 setState(() {
-                  _selectedUserType = value!;
+                  _selectedUserType = value;
                 });
               },
             ),
@@ -407,6 +408,8 @@ class _LoginPageState extends ConsumerState<LoginPage>
             rememberMe: _rememberMe,
           );
 
+      if (!mounted) return;
+
       if (result.success) {
         if (result.requiresEmailVerification) {
           _showSnackBar('Please check your email for verification');
@@ -422,6 +425,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
         _showSnackBar(result.error ?? 'Login failed');
       }
     } catch (e) {
+      if (!mounted) return;
       _showSnackBar('An error occurred: ${e.toString()}');
     }
   }
@@ -451,6 +455,8 @@ class _LoginPageState extends ConsumerState<LoginPage>
             passwordConfirm: _confirmPasswordController.text,
           );
 
+      if (!mounted) return;
+
       if (result.success) {
         if (result.requiresEmailVerification) {
           _showSnackBar(
@@ -465,6 +471,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
         _showSnackBar(result.error ?? 'Registration failed');
       }
     } catch (e) {
+      if (!mounted) return;
       _showSnackBar('An error occurred: ${e.toString()}');
     }
   }

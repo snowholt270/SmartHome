@@ -17,7 +17,7 @@ import 'package:smart_home_template/providers/app_providers.dart';
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues(<String, Object?>{});
+    SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
   testWidgets('SmartHomeTemplateApp builds with provider overrides', (
@@ -54,9 +54,15 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final prefs = await SharedPreferences.getInstance();
+
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          environmentConfigProvider.overrideWithValue(EnvironmentConfig.test()),
+        ],
+        child: const MaterialApp(
           home: PageTemplate(content: Center(child: Text('Body content'))),
         ),
       ),
@@ -75,7 +81,7 @@ void main() {
       reason: 'Overlay sidebar should open on mobile',
     );
 
-    await tester.tap(find.byType(GestureDetector).last);
+    await tester.tap(find.byKey(const ValueKey('sidebar-overlay-dismiss')));
     await tester.pumpAndSettle();
 
     expect(

@@ -292,7 +292,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
-          value: _selectedUserType,
+          initialValue: _selectedUserType,
           decoration: const InputDecoration(
             labelText: 'User Type',
             prefixIcon: Icon(Icons.work_outlined),
@@ -304,8 +304,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           ],
           onChanged: _isEditing
               ? (value) {
+                  if (value == null) return;
                   setState(() {
-                    _selectedUserType = value!;
+                    _selectedUserType = value;
                   });
                 }
               : null,
@@ -485,6 +486,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               : null,
         );
 
+    if (!mounted) return;
+
     if (result.success) {
       _showSnackBar('Profile updated successfully!');
       await _loadUserData(); // Reload data
@@ -514,6 +517,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
     if (confirmed == true) {
       await ref.read(authControllerProvider.notifier).logout();
+      if (!mounted) return;
       _showSnackBar('Signed out successfully');
       Navigator.of(context).pop();
     }
