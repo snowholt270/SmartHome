@@ -33,7 +33,7 @@ class _HomeChatPageState extends ConsumerState<HomeChatPage> {
   @override
   void initState() {
     super.initState();
-    _chatListener = ref.listen<ChatState>(
+    _chatListener = ref.listenManual<ChatState>(
       chatControllerProvider,
       (previous, next) {
         final previousLength = previous?.messages.length ?? 0;
