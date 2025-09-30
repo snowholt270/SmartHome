@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/chat/chat_message.dart';
+import 'property_cards_grid.dart';
 
 /// Chat bubble styled according to message role.
 class ChatMessageBubble extends StatelessWidget {
@@ -61,12 +62,43 @@ class ChatMessageBubble extends StatelessWidget {
                     height: 1.4,
                   ),
                 ),
+                
+                // Property Cards Section (only for AI messages with property results)
+                if (!_isUser && message.propertyResults != null && message.propertyResults!.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _buildPropertyCardsSection(context, theme),
+                ],
+                
                 const SizedBox(height: 8),
                 _buildFooter(context, theme, textColor),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildPropertyCardsSection(BuildContext context, ThemeData theme) {
+    if (message.propertyResults == null || message.propertyResults!.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface.withOpacity(0.5),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: theme.colorScheme.outline.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: PropertyCardsGrid(
+        properties: message.propertyResults!,
+        maxInitialItems: 6, // Show first 6 properties initially
       ),
     );
   }

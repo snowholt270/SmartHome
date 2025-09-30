@@ -52,12 +52,21 @@ class ChatMessageModel {
     this.intent,
     this.confidenceScore,
     this.metadata,
+    this.propertyResults,
   });
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
     final metadata = <String, dynamic>{};
     if (json['metadata'] is Map<String, dynamic>) {
       metadata.addAll(json['metadata'] as Map<String, dynamic>);
+    }
+
+    // Parse property results
+    List<Map<String, dynamic>>? propertyResults;
+    if (json['property_results'] is List) {
+      propertyResults = (json['property_results'] as List)
+          .cast<Map<String, dynamic>>()
+          .toList();
     }
 
     return ChatMessageModel(
@@ -69,6 +78,7 @@ class ChatMessageModel {
       confidenceScore: (json['confidence'] ?? json['confidence_score'])
           as num?,
       metadata: metadata.isEmpty ? null : metadata,
+      propertyResults: propertyResults,
     );
   }
 
@@ -79,6 +89,7 @@ class ChatMessageModel {
   final String? intent;
   final num? confidenceScore;
   final Map<String, dynamic>? metadata;
+  final List<Map<String, dynamic>>? propertyResults;
 
   static DateTime _parseDate(String? raw) {
     if (raw == null || raw.isEmpty) {
