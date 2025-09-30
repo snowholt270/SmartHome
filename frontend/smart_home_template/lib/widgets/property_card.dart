@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'property_detail_modal.dart';
+import 'property_detail_modal_simple.dart';
 import '../services/property_comparison_service.dart';
 
 /// Individual property card widget for displaying property information
@@ -26,12 +26,7 @@ class PropertyCard extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onTap ?? () {
-          showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder: (context) => PropertyDetailModal(property: property),
-          );
+          PropertyDetailModal.show(context, property);
         },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,7 +105,7 @@ class PropertyCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _getStatusColor(property['status']?.toString() ?? 'unknown'),
+                    color: _getStatusColor((property['status'] as String?) ?? 'unknown'),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
@@ -247,7 +242,7 @@ class PropertyCard extends StatelessWidget {
 
   Widget _buildLocation(ThemeData theme) {
     final address = property['address'] as Map<String, dynamic>? ?? {};
-    final fullAddress = (address['full_address'] ?? 'Location not available').toString();
+    final fullAddress = (address['full_address'] as String?) ?? 'Location not available';
     
     return Row(
       children: [
@@ -268,7 +263,7 @@ class PropertyCard extends StatelessWidget {
   }
 
   Widget _buildPropertyTypeBadge(ThemeData theme) {
-    final propertyType = (property['property_type'] ?? 'Property').toString();
+    final propertyType = (property['property_type'] as String?) ?? 'Property';
     
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

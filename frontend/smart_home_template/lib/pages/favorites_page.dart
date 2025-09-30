@@ -73,8 +73,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
     switch (_sortBy) {
       case 'recent':
         _displayedFavorites.sort((a, b) {
-          final aTime = DateTime.tryParse(a['favorited_at'] ?? '');
-          final bTime = DateTime.tryParse(b['favorited_at'] ?? '');
+          final aTime = DateTime.tryParse((a['favorited_at'] as String?) ?? '');
+          final bTime = DateTime.tryParse((b['favorited_at'] as String?) ?? '');
           if (aTime == null || bTime == null) return 0;
           return bTime.compareTo(aTime);
         });
@@ -282,13 +282,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
             child: PropertyCardsGrid(
               properties: _displayedFavorites,
               maxInitialItems: _displayedFavorites.length, // Show all favorites
-              onPropertyTap: (property) {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (context) => PropertyDetailModal(property: property),
-                );
+                            onPropertyTap: (property) {\n                // Show property details\n                showModalBottomSheet<void>(\n                  context: context,\n                  isScrollControlled: true,\n                  backgroundColor: Colors.transparent,\n                  builder: (context) => Container(\n                    height: MediaQuery.of(context).size.height * 0.8,\n                    decoration: BoxDecoration(\n                      color: Theme.of(context).colorScheme.surface,\n                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),\n                    ),\n                    child: Center(\n                      child: Text('Property Details: \${property['mls_number'] ?? 'Unknown'}'),\n                    ),\n                  ),\n                );
               },
             ),
           ),

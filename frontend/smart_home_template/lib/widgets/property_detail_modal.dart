@@ -13,9 +13,15 @@ class PropertyDetailModal extends StatefulWidget {
 
   @override
   State<PropertyDetailModal> createState() => _PropertyDetailModalState();
-}
 
-class _PropertyDetailModalState extends State<PropertyDetailModal> {
+  static void show(BuildContext context, Map<String, dynamic> property) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => PropertyDetailModal(property: property),
+    );
+    }\n}\n\nclass _PropertyDetailModalState extends State<PropertyDetailModal> {
   late final FavoritesService _favoritesService;
   bool _isFavorite = false;
   bool _isLoading = false;
@@ -246,7 +252,7 @@ class _PropertyDetailModalState extends State<PropertyDetailModal> {
 
   Widget _buildPriceSection(ThemeData theme) {
     final price = widget.property['list_price'] ?? 0;
-    final propertyType = (widget.property['property_type'] ?? 'Property').toString();
+    final propertyType = (widget.property['property_type'] as String?) ?? 'Property';
     
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -505,17 +511,7 @@ class _PropertyDetailModalState extends State<PropertyDetailModal> {
     }
   }
 
-  static void show(BuildContext context, Map<String, dynamic> property) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => PropertyDetailModal(property: property),
-    );
-  }
-}
-
-/// Contact Agent Modal for property inquiries
+    }\n}\n\n/// Contact Agent Modal for property inquiries
 class _ContactAgentModal extends StatefulWidget {
   const _ContactAgentModal({required this.property});
 

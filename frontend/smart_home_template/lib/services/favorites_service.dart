@@ -119,8 +119,8 @@ class FavoritesService extends ChangeNotifier {
     final sortedFavorites = List<Map<String, dynamic>>.from(_favorites);
     
     sortedFavorites.sort((a, b) {
-      final aTime = DateTime.tryParse(a['favorited_at'] ?? '');
-      final bTime = DateTime.tryParse(b['favorited_at'] ?? '');
+      final aTime = DateTime.tryParse((a['favorited_at'] as String?) ?? '');
+      final bTime = DateTime.tryParse((b['favorited_at'] as String?) ?? '');
       
       if (aTime == null || bTime == null) return 0;
       return bTime.compareTo(aTime); // Most recent first
